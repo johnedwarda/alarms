@@ -77,10 +77,20 @@ body{margin:0}
     <sc-if value="{{ settingsOpen }}" hint-placeholder-val="{{ false }}">
       <div ref="{{ settingsIn }}" style="position: absolute; top: 70px; left: 10px; width: 370px; transform-origin: calc(100% - 20px) 0">
         <span aria-hidden="true" style="position: absolute; z-index: 2; right: 12px; top: -8px; width: 16px; height: 16px; box-sizing: border-box; transform: rotate(45deg); background: {{ t.panel }}; border-top: 1px solid {{ t.panelEdge }}; border-left: 1px solid {{ t.panelEdge }}"></span>
-      <div ref="{{ settingsRef }}" role="dialog" aria-label="Settings" style="position: relative; z-index: 1; width: 100%; max-height: 740px; overflow-y: auto; box-sizing: border-box; border-radius: 18px; padding: 16px 16px 16px; display: flex; flex-direction: column; gap: 0; background: {{ t.panel }}; box-shadow: 0 16px 40px {{ t.shadow }}, 0 0 0 1px {{ t.panelEdge }}">
+      <div role="dialog" aria-label="Settings" style="position: relative; z-index: 1; width: 100%; max-height: 740px; box-sizing: border-box; border-radius: 18px; padding: 16px 16px 16px; display: flex; flex-direction: column; gap: 0; background: {{ t.panel }}; box-shadow: 0 16px 40px {{ t.shadow }}, 0 0 0 1px {{ t.panelEdge }}">
         <sc-if value="{{ ddOpen }}" hint-placeholder-val="{{ false }}">
           <button onClick="{{ closeDD }}" aria-label="Close list" tabindex="-1" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; min-height: 100%; z-index: 15; margin: 0; padding: 0; border: none; background: transparent; cursor: default"></button>
         </sc-if>
+        <sc-if value="{{ settingsHol }}" hint-placeholder-val="{{ false }}">
+          <div ref="{{ holViewIn }}" style="flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin-bottom: 12px">
+            <button onClick="{{ closeHolidays }}" style="font-family: inherit; min-height: 44px; display: flex; align-items: center; gap: 2px; padding: 0 12px 0 0; margin-left: -4px; border: none; background: transparent; font-size: 15px; font-weight: 600; cursor: pointer; color: {{ t.accentText }}">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+              Settings
+            </button>
+            <h2 style="margin: 0; font-size: 22px; line-height: 1; font-weight: 600; color: {{ t.ink }}">Public holidays</h2>
+          </div>
+        </sc-if>
+        <div ref="{{ settingsRef }}" style="flex: 1 1 auto; min-height: 0; overflow-y: auto; height: {{ setScrollH }}">
         <sc-if value="{{ settingsMain }}" hint-placeholder-val="{{ true }}">
           <div ref="{{ mainViewIn }}" style="display: flex; flex-direction: column; gap: 16px">
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px">
@@ -139,13 +149,6 @@ body{margin:0}
         </sc-if>
         <sc-if value="{{ settingsHol }}" hint-placeholder-val="{{ false }}">
           <div ref="{{ holViewIn }}" style="display: flex; flex-direction: column; gap: 12px">
-            <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px">
-              <button onClick="{{ closeHolidays }}" style="font-family: inherit; min-height: 44px; display: flex; align-items: center; gap: 2px; padding: 0 12px 0 0; margin-left: -4px; border: none; background: transparent; font-size: 15px; font-weight: 600; cursor: pointer; color: {{ t.accentText }}">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
-                Settings
-              </button>
-              <h2 style="margin: 0; font-size: 22px; line-height: 1; font-weight: 600; color: {{ t.ink }}">Public holidays</h2>
-            </div>
             <sc-for list="{{ countryDD }}" as="dd" hint-placeholder-count="1">
               <div style="position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; z-index: {{ dd.z }}">
                 <span id="{{ dd.labelId }}" style="font-size: 14px; font-weight: 500; color: {{ t.ink }}">{{ dd.label }}</span>
@@ -167,18 +170,23 @@ body{margin:0}
                 </sc-if>
               </div>
             </sc-for>
-            <p style="margin: 0; font-size: 12px; line-height: 1.4; color: {{ t.muted }}">Alarms with “Skip public holidays” turned on stay silent on the holidays marked Skip. Tap to let one ring.</p>
+            <p style="margin: 0; font-size: 12px; line-height: 1.4; white-space: pre-line; color: {{ t.muted }}">Alarms with ‘Skip holidays’ skips on the days enabled below.
+Tap the ‘Skip’ button to enable or disable any holiday.</p>
             <div style="display: flex; flex-direction: column">
               <sc-for list="{{ holidays }}" as="hd" hint-placeholder-count="8">
                 <div style="display: flex; align-items: center; gap: 10px; min-height: 44px; border-bottom: 1px solid {{ t.line }}">
                   <span style="width: 78px; flex: none; font-size: 12px; font-weight: 600; color: {{ t.ink }}">{{ hd.date }}</span>
                   <span style="flex: 1 1 auto; font-size: 13px; color: {{ t.ink }}">{{ hd.name }}</span>
-                  <button onClick="{{ hd.toggle }}" aria-pressed="{{ hd.pressed }}" aria-label="{{ hd.aria }}" style="font-family: inherit; flex: none; height: 30px; padding: 0 12px; border-radius: 15px; font-size: 12px; font-weight: 600; cursor: pointer; background: {{ hd.bg }}; color: {{ hd.fg }}; border: 1.5px solid {{ hd.line }}">Skip</button>
+                  <button role="checkbox" onClick="{{ hd.toggle }}" aria-checked="{{ hd.pressed }}" aria-label="{{ hd.aria }}" style="font-family: inherit; flex: none; height: 30px; padding: 0 12px 0 8px; border-radius: 15px; font-size: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; background: {{ hd.bg }}; color: {{ hd.fg }}; border: 1.5px solid {{ hd.line }}">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity: {{ hd.tickOp }}"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+                    Skip
+                  </button>
                 </div>
               </sc-for>
             </div>
           </div>
         </sc-if>
+        </div>
         <button onClick="{{ toggleSettings }}" style="font-family: inherit; flex: none; height: 44px; margin-top: 16px; border-radius: 22px; border: none; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; background: {{ t.fill }}; color: {{ t.onFill }}; box-shadow: {{ t.btnGlow }}">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
           Done
@@ -264,20 +272,32 @@ body{margin:0}
           <button onClick="{{ earlier }}" aria-label="1 minute earlier" style="font-family: inherit; width: 40px; height: 48px; border: none; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; color: {{ t.ink }}">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg>
           </button>
-          <span aria-live="polite" ref="{{ timeRef }}" style="display: inline-block; font-family: Outfit, sans-serif; font-size: 30px; font-weight: 500; min-width: 84px; text-align: center; color: {{ t.ink }}">{{ selTimePlain }}</span>
+          <sc-if value="{{ showTimeText }}" hint-placeholder-val="{{ true }}">
+            <button onClick="{{ startTime }}" aria-label="{{ timeAria }}" style="font-family: inherit; min-width: 84px; height: 48px; padding: 0; border: none; border-radius: 8px; background: transparent; cursor: text; display: flex; align-items: center; justify-content: center">
+              <span aria-live="polite" ref="{{ timeRef }}" style="display: inline-block; font-family: Outfit, sans-serif; font-size: 30px; font-weight: 500; text-align: center; color: {{ t.ink }}">{{ selTimePlain }}</span>
+            </button>
+          </sc-if>
+          <sc-if value="{{ editingTime }}" hint-placeholder-val="{{ false }}">
+            <span style="display: flex; align-items: center; justify-content: center; gap: 2px; min-width: 84px">
+              <input type="text" inputMode="numeric" autoFocus="{{ true }}" aria-label="Alarm time" value="{{ timeDraft }}" onChange="{{ onTimeInput }}" onFocus="{{ selectAll }}" onBlur="{{ endTime }}" onKeyDown="{{ timeKey }}" style="font-family: Outfit, sans-serif; width: {{ timeW }}px; height: 40px; padding: 0; border: none; outline: none; background: transparent; font-size: 30px; font-weight: 500; text-align: center; color: {{ timeColor }}; caret-color: {{ t.accentText }}">
+              <sc-if value="{{ showPeriod }}" hint-placeholder-val="{{ false }}">
+                <span style="font-size: 13px; font-weight: 600; color: {{ t.muted }}">{{ periodText }}</span>
+              </sc-if>
+            </span>
+          </sc-if>
           <button onClick="{{ later }}" aria-label="1 minute later" style="font-family: inherit; width: 40px; height: 48px; border: none; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; color: {{ t.ink }}">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"></path></svg>
           </button>
         </div>
-        <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+        <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px">
           <sc-if value="{{ editingName }}" hint-placeholder-val="{{ false }}">
             <label for="alarm-name" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap">Alarm name</label>
             <input id="alarm-name" type="text" autoFocus="{{ true }}" value="{{ selName }}" onChange="{{ onName }}" onBlur="{{ endName }}" onKeyDown="{{ nameKey }}" placeholder="{{ autoName }}" style="font-family: inherit; width: 100%; box-sizing: border-box; height: 28px; padding: 0 8px; margin-left: -8px; border-radius: 8px; font-size: 15px; font-weight: 600; background: {{ t.surface2 }}; color: {{ t.accentText }}; border: 1.5px solid {{ t.line }}">
           </sc-if>
           <sc-if value="{{ showNameText }}" hint-placeholder-val="{{ true }}">
-            <div style="display: flex; align-items: flex-start; gap: 2px; min-width: 0; min-height: 28px">
-              <span style="font-size: 15px; line-height: 1.25; padding-top: 4px; font-weight: 600; overflow-wrap: anywhere; color: {{ t.accentText }}">{{ displayName }}</span>
-              <button onClick="{{ startName }}" aria-label="Rename alarm" style="font-family: inherit; flex: none; width: 36px; height: 36px; margin: -4px 0; border: none; border-radius: 10px; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; color: {{ t.muted }}">
+            <div style="display: flex; align-items: flex-start; gap: 2px; min-width: 0">
+              <span style="font-size: 15px; line-height: 1.25; font-weight: 600; overflow-wrap: anywhere; color: {{ t.accentText }}">{{ displayName }}</span>
+              <button onClick="{{ startName }}" aria-label="Rename alarm" style="font-family: inherit; flex: none; width: 36px; height: 36px; margin: -8px 0 -9px; border: none; border-radius: 10px; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; color: {{ t.muted }}">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"></path></svg>
               </button>
             </div>
@@ -305,7 +325,15 @@ body{margin:0}
           </div>
       </div>
 
-      <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px; margin-top: 8px">
+      <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px; margin-top: 8px">
+        <button onClick="{{ toggleOff }}" aria-pressed="{{ offPressed }}" style="font-family: inherit; height: 52px; padding: 0; border-radius: 26px; border: none; background: transparent; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; color: {{ t.ink }}">
+          <span aria-hidden="true" style="flex: none; width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: {{ offDot }}">
+            <sc-if value="{{ offTick }}" hint-placeholder-val="{{ true }}">
+              <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="{{ t.ground }}" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+            </sc-if>
+          </span>
+          {{ offLabel }}
+        </button>
         <button onClick="{{ onDelete }}" style="font-family: inherit; height: 52px; border-radius: 26px; background: transparent; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; color: {{ t.danger }}; border: 1.5px solid {{ t.dangerLine }}">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"></path><path d="M10 11v6M14 11v6"></path><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"></path><path d="M9 7V4h6v3"></path></svg>
           Delete
@@ -854,6 +882,34 @@ class Component extends DCLogic {
     return m + 'm';
   }
 
+  /** Formats the time field as it's typed: "073" → "07:3", "0730" → "07:30"; a typed colon is kept. */
+  autoColon(raw) {
+    const clean = String(raw).replace(/[^0-9:]/g, '');
+    if (clean.indexOf(':') >= 0) {
+      const i = clean.indexOf(':');
+      return clean.slice(0, i).slice(0, 2) + ':' + clean.slice(i + 1).replace(/\D/g, '').slice(0, 2);
+    }
+    const d = clean.slice(0, 4);
+    return d.length >= 3 ? d.slice(0, 2) + ':' + d.slice(2) : d;
+  }
+
+  /** A typed time in minutes, or null. On a 12-hour clock, 1–12 keeps the alarm's AM/PM. */
+  parseTyped(text, current) {
+    const s = String(text).trim();
+    let h, m;
+    if (s.indexOf(':') >= 0) {
+      const p = s.split(':');
+      if (p.length !== 2 || !/^\d{1,2}$/.test(p[0]) || !/^\d{0,2}$/.test(p[1])) return null;
+      h = parseInt(p[0], 10); m = p[1] ? parseInt(p[1], 10) : 0;
+    } else {
+      if (!/^\d{1,4}$/.test(s)) return null;
+      if (s.length <= 2) { h = parseInt(s, 10); m = 0; } else { h = parseInt(s.slice(0, -2), 10); m = parseInt(s.slice(-2), 10); }
+    }
+    if (h > 23 || m > 59) return null;
+    if (!this.is24() && h >= 1 && h <= 12) h = (h % 12) + (current >= 720 ? 12 : 0);
+    return h * 60 + m;
+  }
+
   minsUntil(a) {
     const up = this.upcoming(a);
     const first = up[0] && a.skip === up[0].d ? up[1] : up[0];
@@ -1114,9 +1170,10 @@ class Component extends DCLogic {
       const faded = s.sel != null && !isSel;
       const y = yOf(a.time);
       let ink = isSel ? t.accentText : (faded ? t.faded : t.accent);
-      if (setOff) ink = isSel ? t.offSel : t.off;
+      const greyed = setOff || !!a.off;
+      if (greyed) ink = isSel ? t.offSel : t.off;
       if (a.rec !== 'once' && a.rec !== 'day' && days.length > 1) {
-        segs.push({ aid: a.id, left: xOf(days[0]), width: xOf(days[days.length - 1]) - xOf(days[0]), top: y - 1, color: ink, glow: isSel && !setOff ? '0 0 8px ' + t.glow : 'none' });
+        segs.push({ aid: a.id, left: xOf(days[0]), width: xOf(days[days.length - 1]) - xOf(days[0]), top: y - 1, color: ink, glow: isSel && !greyed ? '0 0 8px ' + t.glow : 'none' });
       }
       const multiSel = isSel && !setOff;
       const slots = multiSel ? [0, 1, 2, 3, 4, 5, 6] : days;
@@ -1164,7 +1221,7 @@ class Component extends DCLogic {
           fill: fill,
           op: 1,
           border: border,
-          halo: [isSel && on ? '0 0 0 4px ' + (setOff ? t.offHalo : t.halo) + ', 0 0 18px ' + t.glow : '', depth].filter(Boolean).join(', ') || 'none',
+          halo: [isSel && on ? '0 0 0 4px ' + (greyed ? t.offHalo : t.halo) + ', 0 0 18px ' + t.glow : '', depth].filter(Boolean).join(', ') || 'none',
           cursor: multiSel ? 'pointer' : (isSel ? 'ns-resize' : 'pointer'),
           touch: isSel && on ? 'none' : 'auto',
           check: multiSel && on,
@@ -1217,7 +1274,7 @@ class Component extends DCLogic {
       alarms.forEach((a) => {
         const up = this.upcoming(a);
         const first = up[0] && a.skip === up[0].d ? up[1] : up[0];
-        if (!first || a.draft) return;
+        if (!first || a.draft || a.off) return;
         const key = first.k * 1440 + a.time;
         if (!best || key < best.key) best = { key: key, t: a.time, k: first.k, d: first.d, id: a.id };
       });
@@ -1345,7 +1402,7 @@ class Component extends DCLogic {
       listIn: (el) => this.once(el, [{ opacity: 0, transform: 'translateY(-6px) scale(0.98)' }, { opacity: 1, transform: 'none' }], { duration: 160 }),
       settingsIn: (el) => { if (el) this.settingsWrapEl = el; this.once(el, [{ opacity: 0, transform: 'translateY(-8px) scale(0.97)' }, { opacity: 1, transform: 'none' }], { duration: 220 }); },
       holViewIn: (el) => this.once(el, [{ opacity: 0, transform: 'translateX(24px)' }, { opacity: 1, transform: 'none' }], { duration: 220 }),
-      mainViewIn: (el) => { if (el && this.backFromHol) { this.backFromHol = false; el.__dcAnimated = false; this.once(el, [{ opacity: 0, transform: 'translateX(-24px)' }, { opacity: 1, transform: 'none' }], { duration: 220 }); } },
+      mainViewIn: (el) => { if (el && el.offsetHeight) this.mainH = el.offsetHeight; if (el && this.backFromHol) { this.backFromHol = false; el.__dcAnimated = false; this.once(el, [{ opacity: 0, transform: 'translateX(-24px)' }, { opacity: 1, transform: 'none' }], { duration: 220 }); } },
       nextRef: (el) => {
         if (!el) return;
         const txt = el.textContent;
@@ -1474,6 +1531,8 @@ class Component extends DCLogic {
         ];
       })(),
       settingsHol: s.setView === 'holidays',
+      // The holiday list keeps the main menu's height (less its pinned header), so the panel doesn't jump.
+      setScrollH: s.setView === 'holidays' && this.mainH ? Math.max(160, this.mainH - 80) + 'px' : 'auto',
       openHolidays: () => this.setState({ setView: 'holidays' }),
       closeHolidays: () => { this.backFromHol = true; this.setState({ setView: 'main' }); },
       holSummary: this.COUNTRIES[this.country].name + ' · ' + s.holSkip.filter((x) => x).length + ' of ' + this.HOLIDAYS.length + ' skipped',
@@ -1504,7 +1563,7 @@ class Component extends DCLogic {
         return {
           date: h[0], name: h[1], pressed: on ? 'true' : 'false',
           aria: 'Skip workday alarms on ' + h[1],
-          bg: on ? t.fill : t.surface2, fg: on ? t.onFill : t.muted, line: on ? t.fillLine : t.line,
+          bg: on ? t.fill : t.surface2, fg: on ? t.onFill : t.muted, line: on ? t.fillLine : t.line, tickOp: on ? 1 : 0,
           toggle: () => this.setState((st) => { const hs = st.holSkip.slice(); hs[i] = !hs[i]; return { holSkip: hs }; })
         };
       }),
@@ -1573,8 +1632,44 @@ class Component extends DCLogic {
         sub = 'Next: ' + dayName + ' · in ' + left;
         if (skipped) sub = this.SHORT[sel.skip] + ' skipped · next in ' + left;
       }
+      if (sel.off) sub = 'Off · won’t ring';
       if (setOff) sub = 'All alarms are off';
+      const editingTime = s.editTime != null;
+      const typed = editingTime ? this.parseTyped(s.editTime, sel.time) : null;
       Object.assign(out, {
+        // Disable / Enable: the icon is this alarm's dot as the grid draws it, with its tick.
+        toggleOff: () => this.update(sel.id, { off: !sel.off }),
+        offPressed: sel.off ? 'true' : 'false',
+        offLabel: sel.off ? 'Enable' : 'Disable',
+        offDot: sel.off || setOff ? t.offSel : t.accentText,
+        offTick: !setOff,
+        // Tap the time to type one; the colon goes in on the third digit.
+        showTimeText: !editingTime,
+        editingTime: editingTime,
+        timeAria: this.fmt(sel.time) + '. Tap to type a time',
+        timeDraft: editingTime ? s.editTime : '',
+        timeW: this.is24() ? 84 : 64,
+        timeColor: typed != null ? t.accentText : t.muted,
+        showPeriod: !this.is24(),
+        periodText: sel.time >= 720 ? 'PM' : 'AM',
+        startTime: () => {
+          const h = Math.floor(sel.time / 60);
+          this.setState({ editTime: (this.is24() ? this.pad(h) : String((h % 12) || 12)) + ':' + this.pad(sel.time % 60) });
+        },
+        selectAll: (e) => { try { e.target.select(); } catch (err) {} },
+        onTimeInput: (e) => this.setState({ editTime: this.autoColon(e.target.value) }),
+        endTime: () => {
+          const st = this.state;
+          if (st.editTime == null) return;
+          const cur = this.list().find((a) => a.id === sel.id);
+          const v = cur ? this.parseTyped(st.editTime, cur.time) : null;
+          this.setState({ editTime: null });
+          if (v != null && cur && v !== cur.time) this.update(sel.id, { time: v });
+        },
+        timeKey: (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); }
+          else if (e.key === 'Escape') { e.preventDefault(); this.setState({ editTime: null }); }
+        },
         selTimePlain: this.fmt(sel.time),
         selTitle: (sel.name ? sel.name + ' · ' : '') + this.recName(sel),
         selSub: sub,
@@ -1647,6 +1742,7 @@ class Component extends DCLogic {
     } else {
       Object.assign(out, {
         selTimePlain: '', selTitle: '', selSub: '', isRecurring: false, actionCols: '1fr', skipLabel: '',
+        offLabel: 'Disable', offDot: 'transparent', offTick: false, offPressed: 'false', showTimeText: true, editingTime: false, timeDraft: '', timeW: 84, timeColor: 'transparent', showPeriod: false, periodText: '', timeAria: '',
         chips: [], skipHolChecked: false, cbBg: 'transparent', cbLine: 'transparent', skipNextChecked: false, skipNextText: '', cb2Bg: 'transparent', cb2Line: 'transparent', daysHint: false, daysHintText: '', selName: '', autoName: '', displayName: '',
         editingName: false, showNameText: true
       });
