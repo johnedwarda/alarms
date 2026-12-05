@@ -43,6 +43,10 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LastBaseline
@@ -73,11 +77,12 @@ import kotlin.math.hypot
 import kotlin.math.roundToInt
 
 // Grid geometry (dp), as in the design.
+/** Height of one hour at 1× zoom; pinching stretches it up to [MAX_ZOOM]×. */
 private const val HOUR = 48f
 private const val TOP = 8f
 private const val GUT = 52f
 private const val RIGHT = 10f
-private const val GRID_H = 1168f
+private const val MAX_ZOOM = 2f
 
 // ---------------------------------------------------------------------------------------------
 // Header
@@ -183,11 +188,25 @@ fun WeekGrid(vm: AlarmViewModel, starClock: (() -> Float)? = null) {
     val s = vm.settings
     val setOff = !s.allOn
 
+    // Pinch to zoom the time axis (1× to 2×), like the prototype.
+    var zoom by rememberSaveable { mutableFloatStateOf(1f) }
+    var pinching by remember { mutableStateOf(false) }
+    var pendingScroll by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(pendingScroll) {
+        // Applied a frame later, once the grid has been laid out at its new height.
+        val to = pendingScroll ?: return@LaunchedEffect
+        withFrameNanos { }
+        scroll.scrollTo(to.coerceIn(0, scroll.maxValue))
+    }
+
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = maxWidth.value
         val colW = (width - GUT - RIGHT) / 7f
+        val hour = HOUR * zoom
+        val gridH = 24 * hour + 16f
         fun xOf(d: Int) = GUT + d * colW + colW / 2
-        fun yOf(t: Int) = TOP + t / 60f * HOUR
+        fun yOf(t: Int) = TOP + t / 60f * hour
+        val instant = vm.dragging || pinching
 
         val sel = vm.selected
         val dots = mutableListOf<DotUi>()
@@ -231,12 +250,12 @@ fun WeekGrid(vm: AlarmViewModel, starClock: (() -> Float)? = null) {
             vm.anchorDay?.takeIf { it in sd } ?: if (vm.today in sd) vm.today else sd.first()
         }
         val calloutTop = sel?.let { yOf(it.time) + 27f } ?: 0f
-        val contentH = if (sel != null) maxOf(GRID_H, calloutTop + maxOf(calloutH, 420f) + 16f) else GRID_H
+        val contentH = if (sel != null) maxOf(gridH, calloutTop + maxOf(calloutH, 420f) + 16f) else gridH
 
         // First open: start around the earliest alarm (or 04:00).
         LaunchedEffect(Unit) {
             val first = vm.alarms.minOfOrNull { it.time }
-            val target = if (first != null) yOf(first) - 1.5f * HOUR else 4 * HOUR - 8f
+            val target = if (first != null) yOf(first) - 1.5f * hour else 4 * hour - 8f
             scroll.scrollTo(with(density) { target.coerceAtLeast(0f).dp.roundToPx() })
         }
         // Keep the open callout (and its dot) on screen.
@@ -256,12 +275,46 @@ fun WeekGrid(vm: AlarmViewModel, starClock: (() -> Float)? = null) {
             scroll.animateScrollTo(to.roundToInt().coerceIn(0, scroll.maxValue))
         }
 
-        Box(Modifier.fillMaxSize().verticalScroll(scroll, enabled = !vm.dragging)) {
+        Box(
+            Modifier.fillMaxSize()
+                // Two fingers: zoom around the point between them. Runs before the scroll and the grid's
+                // own gestures (Initial pass) and consumes the events, so a pinch never scrolls, adds or moves an alarm.
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        // Where the scroll is headed: several pinch events can arrive before the last target is applied.
+                        var target: Int? = null
+                        do {
+                            val ev = awaitPointerEvent(PointerEventPass.Initial)
+                            val fingers = ev.changes.count { it.pressed }
+                            if (fingers >= 2 || pinching) {
+                                if (fingers >= 2) {
+                                    pinching = true
+                                    val z = ev.calculateZoom()
+                                    val next = (zoom * z).coerceIn(1f, MAX_ZOOM)
+                                    if (next != zoom) {
+                                        // Keep the time under the fingers where it is.
+                                        val cy = ev.calculateCentroid(useCurrent = true).y
+                                        val u = density.density
+                                        val tAt = (((target ?: scroll.value) + cy) / u - TOP) / (HOUR * zoom)
+                                        zoom = next
+                                        target = ((TOP + tAt * HOUR * next) * u - cy).roundToInt().coerceAtLeast(0)
+                                        pendingScroll = target
+                                    }
+                                }
+                                ev.changes.forEach { it.consume() }
+                            }
+                        } while (ev.changes.any { it.pressed })
+                        pinching = false
+                    }
+                }
+                .verticalScroll(scroll, enabled = !vm.dragging && !pinching),
+        ) {
             Box(
                 Modifier.fillMaxWidth().height(contentH.dp)
                     .pointerInput(colW) {
-                        val hourPx = HOUR.dp.toPx()
                         fun point(o: Offset, snapMin: Int): Ghost {
+                            val hourPx = (HOUR * zoom).dp.toPx()
                             val xd = o.x / density.density
                             val yd = o.y / density.density - TOP
                             val d = ((xd - GUT) / colW).toInt().coerceIn(0, 6)
@@ -287,6 +340,7 @@ fun WeekGrid(vm: AlarmViewModel, starClock: (() -> Float)? = null) {
                                     var dragged = false
                                     while (true) {
                                         val ev = awaitPointerEvent()
+                                        if (pinching) break // a second finger turned this into a pinch
                                         val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
                                         if (!ch.pressed) {
                                             if (!dragged) tapDot(hit)
@@ -327,6 +381,7 @@ fun WeekGrid(vm: AlarmViewModel, starClock: (() -> Float)? = null) {
                             vm.ghost = point(p, 15); vm.dragging = true
                             while (true) {
                                 val ev = awaitPointerEvent()
+                                if (pinching) { vm.ghost = null; break }
                                 val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
                                 ch.consume()
                                 if (!ch.pressed) break
@@ -359,6 +414,7 @@ fun WeekGrid(vm: AlarmViewModel, starClock: (() -> Float)? = null) {
                         }
                         val c = t.gridDotFor(f)
                         drawCircle(c.copy(alpha = c.alpha * a), 2 * u * sc, Offset(xOf(d) * u, yOf(h * 60) * u))
+                        if (zoom >= 1.5f && clock == null) drawCircle(c.copy(alpha = c.alpha * 0.7f), 1.5f * u, Offset(xOf(d) * u, yOf(h * 60 + 30) * u))
                     }
                     val ny = yOf(nowMin) * u
                     drawPath(androidx.compose.ui.graphics.Path().apply {
@@ -372,23 +428,30 @@ fun WeekGrid(vm: AlarmViewModel, starClock: (() -> Float)? = null) {
                 }
                 segs.forEach { sg ->
                     key("seg", sg.aid) {
-                        val y by animateDpAsState(sg.y.dp, if (vm.dragging) snap() else tween(180), label = "segY")
+                        val y by animateDpAsState(sg.y.dp, if (instant) snap() else tween(180), label = "segY")
                         Box(
                             Modifier.offset(sg.x0.dp, y - 1.dp).size((sg.x1 - sg.x0).dp, 2.dp)
                                 .background(sg.color, RoundedCornerShape(1.dp)),
                         )
                     }
                 }
+                // Zoomed in far enough, half hours get a label of their own (as in the prototype).
+                val halves = zoom >= 1.5f
                 for (h in 0 until 24) {
                     Text(
                         hourLabel(h, s.clock24),
                         modifier = Modifier.offset(14.dp, (yOf(h * 60) - 8f).dp).width(44.dp),
                         fontFamily = Outfit, fontSize = 12.sp, lineHeight = 16.sp, color = t.muted, textAlign = TextAlign.Center,
                     )
+                    if (halves) Text(
+                        halfLabel(h, s.clock24),
+                        modifier = Modifier.offset(14.dp, (yOf(h * 60 + 30) - 7f).dp).width(44.dp).alpha(0.7f),
+                        fontFamily = Outfit, fontSize = 11.sp, lineHeight = 14.sp, color = t.muted, textAlign = TextAlign.Center,
+                    )
                 }
                 dots.forEach { dot ->
                     key(dot.aid, dot.d) {
-                        Dot(dot, vm.dragging) {
+                        Dot(dot, instant) {
                             if (vm.sel == dot.aid) { if (vm.settings.allOn) vm.toggleDay(dot.d) } else vm.select(dot.aid, dot.d)
                         }
                     }

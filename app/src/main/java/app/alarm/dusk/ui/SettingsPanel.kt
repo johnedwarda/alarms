@@ -113,7 +113,12 @@ private fun MainSettings(vm: AlarmViewModel) {
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text("Public holidays", fontFamily = Outfit, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = t.ink)
-                Text("Finland · ${s.holSkip.count { it }} of ${Holidays.list.size} skipped", fontFamily = Outfit, fontSize = 12.sp, color = t.muted)
+                val code = Holidays.resolve(s.country)
+                val list = Holidays.upcoming(code, vm.now.toLocalDate())
+                Text(
+                    "${Holidays.name(code)} · ${list.count { it.key !in s.holRing }} of ${list.size} skipped",
+                    fontFamily = Outfit, fontSize = 12.sp, color = t.muted,
+                )
             }
             Icon(Icons.ChevronRight, t.muted)
         }
@@ -171,6 +176,75 @@ private fun <V> Dropdown(label: String, value: V, options: List<Pair<V, String>>
     }
 }
 
+/** Country field that opens a searchable list: there are a couple of hundred to choose from. */
+@Composable
+private fun CountryPicker(code: String, onPick: (String) -> Unit) {
+    val t = T
+    var open by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+        Text("Country", fontFamily = Outfit, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = t.ink)
+        Row(
+            Modifier.size(170.dp, 44.dp).clip(RoundedCornerShape(12.dp)).background(t.surface2)
+                .border(1.5.dp, if (open) t.accent else t.line, RoundedCornerShape(12.dp))
+                .clickable(role = Role.DropdownList) { open = true }
+                .padding(start = 14.dp, end = 10.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(Holidays.name(code), Modifier.weight(1f), fontFamily = Outfit, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = t.ink, maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Icon(Icons.ChevronDown, t.muted, Modifier.size(16.dp))
+        }
+    }
+    if (!open) return
+    androidx.compose.ui.window.Dialog(onDismissRequest = { open = false }) {
+        var query by remember { mutableStateOf("") }
+        val all = Holidays.countries
+        val shown = remember(query) {
+            val q = query.trim()
+            if (q.isEmpty()) all else all.filter { it.name.contains(q, ignoreCase = true) || it.code.equals(q, ignoreCase = true) }
+        }
+        val listState = androidx.compose.foundation.lazy.rememberLazyListState(
+            initialFirstVisibleItemIndex = all.indexOfFirst { it.code == code }.coerceAtLeast(0),
+        )
+        LaunchedEffect(query) { if (query.isNotEmpty()) listState.scrollToItem(0) }
+        Column(
+            Modifier.fillMaxWidth().fillMaxHeight(0.8f).clip(RoundedCornerShape(20.dp)).background(t.menu)
+                .border(1.dp, t.panelEdge, RoundedCornerShape(20.dp)).padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(
+                Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(12.dp)).background(t.surface2)
+                    .border(1.5.dp, t.accent, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                if (query.isEmpty()) Text("Search countries", fontFamily = Outfit, fontSize = 14.sp, color = t.muted)
+                androidx.compose.foundation.text.BasicTextField(
+                    query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
+                    textStyle = androidx.compose.ui.text.TextStyle(fontFamily = Outfit, fontSize = 14.sp, color = t.ink),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(t.accent),
+                )
+            }
+            androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().weight(1f), state = listState) {
+                items(shown.size, key = { shown[it].code }) { i ->
+                    val c = shown[i]
+                    val selected = c.code == code
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(10.dp))
+                            .then(if (selected) Modifier.background(t.optSel) else Modifier)
+                            .clickable { onPick(c.code); open = false }.padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(c.name, Modifier.weight(1f), fontFamily = Outfit, fontSize = 14.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, color = t.ink)
+                        if (selected) Icon(Icons.Check, t.accentText, Modifier.size(16.dp))
+                    }
+                }
+                if (shown.isEmpty()) item { Text("No matching country", Modifier.padding(12.dp), fontFamily = Outfit, fontSize = 14.sp, color = t.muted) }
+            }
+        }
+    }
+}
+
 @Composable
 private fun HolidaySettings(vm: AlarmViewModel) {
     val t = T
@@ -188,13 +262,17 @@ private fun HolidaySettings(vm: AlarmViewModel) {
             }
             Text("PUBLIC HOLIDAYS", fontFamily = Outfit, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp, color = t.muted)
         }
+        val code = Holidays.resolve(s.country)
+        // Changing country starts its holidays fresh: all marked Skip.
+        CountryPicker(code) { v -> vm.updateSettings { it.copy(country = v, holRing = emptySet()) } }
         Text(
-            "Finland. Alarms with “Skip holidays” turned on stay silent on the holidays marked Skip. Tap to let one ring.",
+            "Alarms with “Skip holidays” turned on stay silent on the holidays marked Skip. Tap to let one ring. " +
+                "Showing the next 12 months of national holidays.",
             fontFamily = Outfit, fontSize = 12.sp, lineHeight = 17.sp, color = t.muted,
         )
         Column {
-            Holidays.list.forEachIndexed { i, h ->
-                val on = s.holSkip.getOrElse(i) { true }
+            Holidays.upcoming(code, vm.now.toLocalDate()).forEach { h ->
+                val on = h.key !in s.holRing
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 44.dp).drawBottomLine(t.line),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -205,7 +283,7 @@ private fun HolidaySettings(vm: AlarmViewModel) {
                         Modifier.height(30.dp).clip(CircleShape)
                             .then(if (on) Modifier.background(t.fill) else Modifier.background(t.surface2).border(1.5.dp, t.line, CircleShape))
                             .clickable(role = Role.Switch) {
-                                vm.updateSettings { st -> st.copy(holSkip = st.holSkip.toMutableList().also { it[i] = !it[i] }) }
+                                vm.updateSettings { st -> st.copy(holRing = if (h.key in st.holRing) st.holRing - h.key else st.holRing + h.key) }
                             }
                             .padding(horizontal = 12.dp),
                         contentAlignment = Alignment.Center,

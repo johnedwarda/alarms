@@ -74,12 +74,13 @@ class Repo private constructor(private val app: Context) {
     private fun settingsTo(s: Settings) = JSONObject().apply {
         put("allOn", s.allOn); put("theme", s.theme.name); put("clock24", s.clock24)
         put("sound", s.sound.name); put("snooze", s.snooze); put("vibrate", s.vibrate)
-        put("holSkip", JSONArray(s.holSkip)); put("introSeen", s.introSeen); put("dotsTipDone", s.dotsTipDone)
+        put("country", s.country); put("holRing", JSONArray(s.holRing.sorted()))
+        put("introSeen", s.introSeen); put("dotsTipDone", s.dotsTipDone)
     }
 
     private fun settingsFrom(o: JSONObject): Settings {
         val def = Settings()
-        val hs = o.optJSONArray("holSkip")?.let { arr -> (0 until arr.length()).map { arr.getBoolean(it) } }
+        val ring = o.optJSONArray("holRing")?.let { arr -> (0 until arr.length()).map { arr.getString(it) }.toSet() }
         return Settings(
             allOn = o.optBoolean("allOn", def.allOn),
             theme = runCatching { ThemeMode.valueOf(o.getString("theme")) }.getOrDefault(def.theme),
@@ -87,7 +88,8 @@ class Repo private constructor(private val app: Context) {
             sound = runCatching { Sound.valueOf(o.getString("sound")) }.getOrDefault(def.sound),
             snooze = o.optInt("snooze", def.snooze),
             vibrate = o.optBoolean("vibrate", def.vibrate),
-            holSkip = if (hs != null && hs.size == Holidays.list.size) hs else def.holSkip,
+            country = o.optString("country", def.country),
+            holRing = ring ?: def.holRing,
             introSeen = o.optBoolean("introSeen", false),
             dotsTipDone = o.optBoolean("dotsTipDone", false),
         )

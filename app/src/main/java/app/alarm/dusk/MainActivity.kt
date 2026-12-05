@@ -49,6 +49,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         RingService.ensureChannel(this)
+        // First launch: pick the holiday country from where the phone is. Changeable in Settings.
+        val repo = app.alarm.dusk.data.Repo.get(this)
+        if (repo.data.value.settings.country.isBlank()) {
+            val code = app.alarm.dusk.data.Holidays.detect(this)
+            repo.update { it.copy(settings = it.settings.copy(country = code)) }
+        }
         Scheduler.rescheduleAll(this)
         setContent {
             val sysDark = isSystemInDarkTheme()

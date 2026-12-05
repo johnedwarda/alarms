@@ -11,7 +11,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 
 class OccurrencesTest {
-    private val s = Settings()
+    private val s = Settings(country = "FI")
     // Sunday 15 Nov 2026, 10:00.
     private val now = LocalDateTime.of(2026, 11, 15, 10, 0)
 
@@ -48,7 +48,7 @@ class OccurrencesTest {
         val a = Alarm(1, 8 * 60, Rec.WEEKLY, day = 6, skipHol = true)
         assertEquals(LocalDateTime.of(2026, 12, 13, 8, 0), Occurrences.next(a, s, sat))
         // Holiday set to ring: back to the 6th.
-        val ring = s.copy(holSkip = s.holSkip.toMutableList().also { it[0] = false })
+        val ring = s.copy(holRing = setOf("independence"))
         assertEquals(LocalDateTime.of(2026, 12, 6, 8, 0), Occurrences.next(a, ring, sat))
         // Not opted in: rings on the holiday.
         assertEquals(LocalDateTime.of(2026, 12, 6, 8, 0), Occurrences.next(a.copy(skipHol = false), s, sat))

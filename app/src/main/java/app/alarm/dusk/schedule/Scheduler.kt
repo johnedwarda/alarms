@@ -23,7 +23,7 @@ object Occurrences {
     fun dow(date: LocalDate) = date.dayOfWeek.value - 1
 
     fun silentOn(a: Alarm, date: LocalDate, s: Settings): Boolean =
-        a.skipDate == date || (a.isRepeating && a.skipHol && Holidays.skippedOn(date, s.holSkip))
+        a.skipDate == date || (a.isRepeating && a.skipHol && Holidays.skippedOn(date, s))
 
     /** The next time [a] rings after [now], honouring skips. */
     fun next(a: Alarm, s: Settings, now: LocalDateTime = LocalDateTime.now()): LocalDateTime? {

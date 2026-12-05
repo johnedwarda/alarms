@@ -5,9 +5,12 @@ import android.media.AudioFormat
 import android.media.AudioTrack
 import app.alarm.dusk.data.Sound
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * Plays the app's alarm sounds. Each sound is synthesized into one loop of PCM,
@@ -22,8 +25,9 @@ class ToneEngine(private val sound: Sound) {
     fun start(rampMs: Long = 45_000, limitMs: Long = Long.MAX_VALUE, usageAlarm: Boolean = true) {
         if (sound == Sound.SILENT || running) return
         running = true
-        val loop = buildLoop(sound)
         thread = Thread {
+            // Built on this thread: the piano voice takes a moment to render, too long for the main thread.
+            val loop = buildLoop(sound)
             val minBuf = AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
             val track = AudioTrack.Builder()
                 .setAudioAttributes(
@@ -88,55 +92,53 @@ class ToneEngine(private val sound: Sound) {
             ).withLength(3.4)
             // Old mechanical bell: fast alternating strikes.
             Sound.BELL -> (0 until 24).map { i -> Note(if (i % 2 == 0) 1400.0 else 1750.0, i * 0.042, 0.08, 4) }.withLength(1.6)
+            // The melodies are all played on the piano voice. [sustain] is how long each note
+            // rings (seconds): long for the pedalled Prelude, shorter where notes move quickly.
             // Bach, Prelude in C major (BWV 846), opening bars: each broken chord played twice.
             Sound.BACH_PRELUDE -> score(
                 listOf("C4 E4 G4 C5 E5 G4 C5 E5", "C4 D4 A4 D5 F5 A4 D5 F5", "B3 D4 G4 D5 F5 G4 D5 F5", "C4 E4 G4 C5 E5 G4 C5 E5")
-                    .joinToString(" ") { bar -> "$bar $bar" }.split(' ').joinToString(" ") { "$it:1" } + " r:6",
-                unit = 0.15, timbre = PIANO, ring = 1.4,
+                    .joinToString(" ") { bar -> "$bar $bar" }.split(' ').joinToString(" ") { "$it:1" } + " r:8",
+                unit = 0.22, sustain = 2.2,
             )
-            // Bach, Toccata in D minor (BWV 565), the opening organ call, then its answer an octave lower.
+            // Bach, Toccata in D minor (BWV 565), the opening call in octaves, then its answer an octave lower.
             Sound.BACH_TOCCATA -> score(
-                "A5+A4:0.6 G5+G4:0.6 A5+A4:6 r:3 G5+G4:0.6 F5+F4:0.6 E5+E4:0.6 D5+D4:0.6 C#5+C#4:2.5 D5+D4:7 r:4 " +
-                    "A4+A3:0.6 G4+G3:0.6 A4+A3:6 r:3 E4+E3:1.2 F4+F3:1.2 C#4+C#3:2.5 D4+D3:8 r:6",
-                unit = 0.11, timbre = ORGAN,
+                "A5+A4:0.7 G5+G4:0.7 A5+A4:6 r:3 G5+G4:0.7 F5+F4:0.7 E5+E4:0.7 D5+D4:0.7 C#5+C#4:2.5 D5+D4:7 r:4 " +
+                    "A4+A3:0.7 G4+G3:0.7 A4+A3:6 r:3 E4+E3:1.2 F4+F3:1.2 C#4+C#3:2.5 D4+D3:8 r:6",
+                unit = 0.16, sustain = 1.8,
             )
             // Beethoven, Für Elise (WoO 59), first phrase twice with its broken-chord answers.
             Sound.BEETHOVEN_ELISE -> score(
                 "E5:1 D#5:1 E5:1 D#5:1 E5:1 B4:1 D5:1 C5:1 A4+A3:2 C4:1 E4:1 A4:1 B4+E3:2 E4:1 G#4:1 B4:1 C5+A3:2 E4:1 " +
                     "E5:1 D#5:1 E5:1 D#5:1 E5:1 B4:1 D5:1 C5:1 A4+A3:2 C4:1 E4:1 A4:1 B4+E3:2 E4:1 C5:1 B4:1 A4+A3:4 r:6",
-                unit = 0.16, timbre = PIANO, ring = 2.5,
+                unit = 0.22, sustain = 1.2,
             )
             // Beethoven, Symphony No. 9, "Ode to Joy" theme with a simple bass.
             Sound.BEETHOVEN_JOY -> score(
                 "E5+C4:2 E5:2 F5:2 G5:2 G5+G3:2 F5:2 E5:2 D5:2 C5+C4:2 C5:2 D5:2 E5:2 E5+G3:3 D5:1 D5:4 " +
                     "E5+C4:2 E5:2 F5:2 G5:2 G5+G3:2 F5:2 E5:2 D5:2 C5+C4:2 C5:2 D5:2 E5:2 D5+G3:3 C5:1 C5+C4:4 r:4",
-                unit = 0.2, timbre = PIANO, ring = 1.6,
+                unit = 0.27, sustain = 1.2,
             )
             // Beethoven, Symphony No. 5, the opening motif in octaves.
             Sound.BEETHOVEN_FIFTH -> score(
                 "r:1 G4+G3:1 G4+G3:1 G4+G3:1 Eb4+Eb3:10 r:3 F4+F3:1 F4+F3:1 F4+F3:1 D4+D3:12 r:6",
-                unit = 0.15, timbre = STRINGS,
+                unit = 0.2, sustain = 2.4,
             )
             Sound.SILENT -> listOf<Note>().withLength(1.0)
         }
         val total = (notes.length * rate).toInt()
         val out = FloatArray(total)
         for (n in notes.items) {
+            if (n.timbre == PIANO) { piano(out, n); continue }
             val start = (n.at * rate).toInt()
             val len = (n.dur * rate).toInt()
             for (i in 0 until len) {
                 val idx = start + i
                 if (idx >= total) break
                 val t = i.toDouble() / rate
-                val attack = min(1.0, t / if (n.timbre == STRINGS) 0.04 else 0.012)
-                // Held timbres stay level and fade out over the note's last moments.
-                val release = min(1.0, (n.dur - t) / 0.08)
+                val attack = min(1.0, t / 0.012)
                 val env = attack * when (n.timbre) {
                     3 -> exp(-t * 2.2)
                     4 -> exp(-t * 18)
-                    PIANO -> exp(-t * 1.8) * release
-                    ORGAN -> release
-                    STRINGS -> release * (1 - 0.25 * min(1.0, t / 1.5))
                     else -> exp(-t * 3.0)
                 }
                 val w = 2 * PI * n.f * t
@@ -144,9 +146,6 @@ class ToneEngine(private val sound: Sound) {
                     2 -> sin(w) * 0.75 + sin(2 * w) * 0.2 + sin(3 * w) * 0.05
                     3 -> sin(w) * 0.6 + sin(2.76 * w) * 0.25 * exp(-t * 3) + sin(5.4 * w) * 0.15 * exp(-t * 6)
                     4 -> sin(w) * 0.7 + sin(2.0 * w) * 0.3
-                    PIANO -> sin(w) * 0.6 + sin(2 * w) * 0.25 * exp(-t * 2) + sin(3 * w) * 0.1 * exp(-t * 4) + sin(4 * w) * 0.05 * exp(-t * 6)
-                    ORGAN -> sin(w) * 0.45 + sin(2 * w) * 0.3 + sin(3 * w) * 0.12 + sin(4 * w) * 0.08 + sin(6 * w) * 0.05
-                    STRINGS -> (sin(w) * 0.5 + sin(2 * w) * 0.25 + sin(3 * w) * 0.15 + sin(4 * w) * 0.1) * (1 + 0.04 * sin(2 * PI * 5.5 * t))
                     else -> sin(w) * 0.85 + sin(2 * w) * 0.15
                 }
                 out[idx] += (v * env).toFloat()
@@ -158,14 +157,49 @@ class ToneEngine(private val sound: Sound) {
         return out
     }
 
+    /**
+     * Adds one piano note to [out]. Additive synthesis: overtones slightly sharp (string
+     * stiffness), higher overtones and higher notes dying away faster, a quick initial fall
+     * then a softer long tail, and each overtone on two slightly detuned strings for shimmer.
+     */
+    private fun piano(out: FloatArray, n: Note) {
+        val start = (n.at * rate).toInt()
+        val len = min((n.dur * rate).toInt(), out.size - start)
+        if (len <= 0) return
+        val base = 0.55 + n.f / 800.0
+        val attack = 0.002 * rate
+        val tail = 0.06 * rate // fade the end so a cut-off note doesn't click
+        fun edge(i: Int) = if (i >= attack && len - i >= tail) 1.0 else min(1.0, min(i / attack, (len - i) / tail))
+        for (k in 1..7) {
+            val fk = n.f * k * sqrt(1 + 0.0003 * k * k)
+            if (fk > 8000) break
+            val amp = if (k == 1) 1.0 else 0.55 / k.toDouble().pow(1.1)
+            val d = base * (1 + 0.5 * (k - 1))
+            val fast = exp(-d * 2.4 / rate); val slow = exp(-d * 0.45 / rate)
+            val w1 = 2 * PI * fk / rate; val w2 = w1 * 1.0006
+            // Sine oscillators by recurrence (y[i+1] = 2cos(w)·y[i] − y[i−1]): far cheaper than sin() per sample.
+            val c1 = 2 * cos(w1); val c2 = 2 * cos(w2)
+            var a0 = 0.0; var a1 = -sin(w1); var b0 = 0.0; var b1 = -sin(w2)
+            var eFast = 0.7; var eSlow = 0.3
+            for (i in 0 until len) {
+                val v = (a0 + b0) * 0.5 * (eFast + eSlow) * edge(i)
+                out[start + i] += (amp * v).toFloat()
+                val a = c1 * a0 - a1; a1 = a0; a0 = a
+                val b = c2 * b0 - b1; b1 = b0; b0 = b
+                eFast *= fast; eSlow *= slow
+            }
+        }
+        // Felt hammer: a brief, bright knock at the start of the note.
+        val hammer = 2 * PI * n.f * 7.3 / rate
+        for (i in 0 until min(len, rate / 40)) out[start + i] += (0.12 * sin(hammer * i) * exp(-i * 260.0 / rate) * edge(i)).toFloat()
+    }
+
     private data class Note(val f: Double, val at: Double, val dur: Double, val timbre: Int = 1)
     private class Pattern(val items: List<Note>, val length: Double)
     private fun List<Note>.withLength(sec: Double) = Pattern(this, sec)
 
     private companion object {
         const val PIANO = 5
-        const val ORGAN = 6
-        const val STRINGS = 7
         private val NAME = Regex("([A-G])(#|b)?(\\d)")
         private val PITCH = mapOf('C' to 0, 'D' to 2, 'E' to 4, 'F' to 5, 'G' to 7, 'A' to 9, 'B' to 11)
 
@@ -178,15 +212,16 @@ class ToneEngine(private val sound: Sound) {
         }
 
         /**
-         * A melody written as "NOTE[+NOTE…]:length" tokens ("r" is a rest), lengths in [unit] seconds.
-         * Each note sounds for its length times [ring], so piano notes can carry over the next ones.
+         * A piano melody written as "NOTE[+NOTE…]:length" tokens ("r" is a rest), lengths in [unit]
+         * seconds. Each note rings for [sustain] seconds or its written length if longer, so notes
+         * overlap the way they do with the sustain pedal.
          */
-        fun score(text: String, unit: Double, timbre: Int, ring: Double = 1.0): Pattern {
+        fun score(text: String, unit: Double, sustain: Double): Pattern {
             val notes = mutableListOf<Note>()
             var at = 0.0
             for (tok in text.trim().split(Regex("\\s+"))) {
                 val (pitches, len) = tok.split(':').let { it[0] to it[1].toDouble() * unit }
-                if (pitches != "r") pitches.split('+').forEach { notes += Note(freq(it), at, len * ring, timbre) }
+                if (pitches != "r") pitches.split('+').forEach { notes += Note(freq(it), at, maxOf(sustain, len + 0.05), PIANO) }
                 at += len
             }
             return Pattern(notes, at)

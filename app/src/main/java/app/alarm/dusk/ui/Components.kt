@@ -153,7 +153,9 @@ fun fmtTime(t: Int, h24: Boolean): String {
     return if (h24) pad(h) + ":" + pad(m) else ((h % 12).takeIf { it != 0 } ?: 12).toString() + ":" + pad(m) + if (h < 12) " AM" else " PM"
 }
 
-fun hourLabel(h: Int, h24: Boolean) = if (h24) pad(h) + ":00" else ((h % 12).takeIf { it != 0 } ?: 12).toString() + if (h < 12) " AM" else " PM"
+fun halfLabel(h: Int, h24: Boolean) = if (h24) pad(h) + ":30" else ((h % 12).takeIf { it != 0 } ?: 12).toString() + ":30"
+
+fun hourLabel(h: Int, h24: Boolean) =if (h24) pad(h) + ":00" else ((h % 12).takeIf { it != 0 } ?: 12).toString() + if (h < 12) " AM" else " PM"
 
 fun recName(a: Alarm): String = when (a.rec) {
     Rec.ONCE -> "Once · " + DAYS_LONG[a.day]

@@ -50,8 +50,10 @@ data class Settings(
     val sound: Sound = Sound.SUNRISE,
     val snooze: Int = 10,
     val vibrate: Boolean = true,
-    /** Parallel to [Holidays.list]: true = alarms with skipHol stay silent that day. */
-    val holSkip: List<Boolean> = List(Holidays.list.size) { true },
+    /** Country for public holidays (ISO code); blank = the country the phone is in. */
+    val country: String = "",
+    /** Holidays (by [Holiday.key]) set to ring. All others stay silent for alarms with skipHol. */
+    val holRing: Set<String> = emptySet(),
     val introSeen: Boolean = false,
     val dotsTipDone: Boolean = false,
 )

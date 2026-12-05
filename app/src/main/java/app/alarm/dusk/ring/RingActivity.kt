@@ -16,7 +16,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.animation.core.animate
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -186,27 +190,53 @@ private fun Pulse() {
     }
 }
 
+/**
+ * Swipe right to dismiss. The whole bar takes the drag (not just the knob), the knob follows
+ * the finger directly, and letting go past halfway, or flicking right, dismisses.
+ */
 @Composable
 private fun SwipeTrack(onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
-    val x = remember { Animatable(0f) }
     val density = LocalDensity.current
+    var pos by remember { mutableFloatStateOf(0f) }
+    var done by remember { mutableStateOf(false) }
+    val flickPx = with(density) { 600.dp.toPx() } // per second
     val inf = rememberInfiniteTransition(label = "shimmer")
     val sh by inf.animateFloat(1f, -1f, infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "s")
-    BoxWithConstraints(
-        Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(32.dp))
-            .background(Color.White.copy(alpha = 0.07f))
-            .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(32.dp))
-            .padding(6.dp),
-    ) {
-        val maxPx = with(density) { (maxWidth - 50.dp).toPx() }
+    BoxWithConstraints(Modifier.fillMaxWidth().height(64.dp)) {
+        val maxPx = with(density) { (maxWidth - 12.dp - 50.dp).toPx() }
         val knobPx = with(density) { 50.dp.toPx() }
+        val drag = rememberDraggableState { d -> if (!done) pos = (pos + d).coerceIn(0f, maxPx) }
+        Box(
+            Modifier.fillMaxSize().clip(RoundedCornerShape(32.dp))
+                .background(Color.White.copy(alpha = 0.07f))
+                .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(32.dp))
+                .draggable(
+                    drag, Orientation.Horizontal, enabled = !done, startDragImmediately = true,
+                    onDragStopped = { velocity ->
+                        if (pos > maxPx * 0.5f || velocity > flickPx) {
+                            done = true
+                            scope.launch { animate(pos, maxPx, animationSpec = tween(150)) { v, _ -> pos = v }; onDismiss() }
+                        } else {
+                            scope.launch { animate(pos, 0f, animationSpec = tween(250)) { v, _ -> pos = v } }
+                        }
+                    },
+                )
+                .padding(6.dp),
+        ) { SwipeTrackContent(pos, knobPx, sh, onDismiss) }
+    }
+}
+
+@Composable
+private fun SwipeTrackContent(x: Float, knobPx: Float, sh: Float, onDismiss: () -> Unit) {
+    val density = LocalDensity.current
+    Box(Modifier.fillMaxSize()) {
         // Fill trailing the knob.
         Box(
-            Modifier.fillMaxHeight().width(with(density) { (x.value + knobPx).toDp() }).clip(RoundedCornerShape(26.dp))
+            Modifier.fillMaxHeight().width(with(density) { (x + knobPx).toDp() }).clip(RoundedCornerShape(26.dp))
                 .background(Brush.horizontalGradient(listOf(Color(0x59C618C4), Color(0x269C12D6)))),
         )
-        val hint = (1f - x.value / with(density) { 140.dp.toPx() }).coerceIn(0f, 1f)
+        val hint = (1f - x / with(density) { 140.dp.toPx() }).coerceIn(0f, 1f)
         Row(Modifier.fillMaxSize().alpha(hint).padding(start = 40.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "Swipe to dismiss",
@@ -221,26 +251,12 @@ private fun SwipeTrack(onDismiss: () -> Unit) {
         }
         Box(
             Modifier
-                .offset { IntOffset(x.value.roundToInt(), 0) }
+                .offset { IntOffset(x.roundToInt(), 0) }
                 .size(50.dp).clip(CircleShape)
                 .background(Brush.linearGradient(listOf(Color(0xFFC618C4), Color(0xFF9C12D6)), Offset.Zero, Offset.Infinite))
                 .semantics {
                     contentDescription = "Swipe right to dismiss the alarm"
                     onClick("Dismiss") { onDismiss(); true }
-                }
-                .pointerInput(maxPx) {
-                    detectHorizontalDragGestures(
-                        onDragEnd = {
-                            scope.launch {
-                                if (x.value > maxPx * 0.85f) { x.animateTo(maxPx); onDismiss() }
-                                else x.animateTo(0f, tween(300))
-                            }
-                        },
-                        onDragCancel = { scope.launch { x.animateTo(0f) } },
-                    ) { change, drag ->
-                        change.consume()
-                        scope.launch { x.snapTo((x.value + drag).coerceIn(0f, maxPx)) }
-                    }
                 },
             contentAlignment = Alignment.Center,
         ) { Icon(Icons.ArrowRight, Color.White, Modifier.size(22.dp)) }

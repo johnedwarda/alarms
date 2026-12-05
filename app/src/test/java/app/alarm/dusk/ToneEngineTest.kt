@@ -10,7 +10,9 @@ class ToneEngineTest {
     @Test fun everySoundBuilds() {
         for (s in Sound.entries) {
             if (s == Sound.SILENT) continue
+            val t0 = System.nanoTime()
             val loop = ToneEngine(s).buildLoop(s)
+            println("$s: ${loop.size / 44100.0}s loop, built in ${(System.nanoTime() - t0) / 1_000_000} ms")
             assertTrue("$s is empty", loop.size > 44100 / 2)
             val peak = loop.maxOf { kotlin.math.abs(it) }
             assertTrue("$s is silent", peak > 1000f)
