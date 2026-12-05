@@ -27,6 +27,7 @@ object Occurrences {
 
     /** The next time [a] rings after [now], honouring skips. */
     fun next(a: Alarm, s: Settings, now: LocalDateTime = LocalDateTime.now()): LocalDateTime? {
+        if (!a.enabled) return null
         val days = a.dayList()
         for (k in 0..21) {
             val date = now.toLocalDate().plusDays(k.toLong())

@@ -25,6 +25,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -49,25 +51,38 @@ fun SettingsPopup(vm: AlarmViewModel) {
                 interactionSource = remember { MutableInteractionSource() }, indication = null,
             ) { vm.toggleSettings() },
         )
-        Box(Modifier.statusBarsPadding().padding(top = 70.dp, start = 10.dp, end = 10.dp).fillMaxWidth()) {
+        Box(Modifier.statusBarsPadding().navigationBarsPadding().padding(top = 70.dp, start = 10.dp, end = 10.dp, bottom = 12.dp).fillMaxWidth()) {
             val shape = RoundedCornerShape(18.dp)
             Column(
                 Modifier.fillMaxWidth().heightIn(max = 740.dp)
                     .shadow(16.dp, shape, ambientColor = t.shadow, spotColor = t.shadow)
                     .clip(shape).background(t.panel).border(1.dp, t.panelEdge, shape)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }
-                    .verticalScroll(rememberScrollState())
                     .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
             ) {
-                AnimatedContent(
-                    vm.settingsView,
-                    transitionSpec = {
-                        val dir = if (targetState == SettingsView.HOLIDAYS) 1 else -1
-                        (slideInHorizontally { dir * it / 14 } + fadeIn()) togetherWith fadeOut()
-                    },
-                    label = "settingsView",
-                ) { view ->
-                    if (view == SettingsView.MAIN) MainSettings(vm) else HolidaySettings(vm)
+                // Each view scrolls its own content; Done stays pinned at the bottom of the panel.
+                // The holiday list keeps the main menu's height, so the panel doesn't jump when switching.
+                var mainH by remember { mutableIntStateOf(0) }
+                val density = androidx.compose.ui.platform.LocalDensity.current
+                val sameHeight = if (vm.settingsView == SettingsView.HOLIDAYS && mainH > 0) {
+                    Modifier.height(with(density) { mainH.toDp() })
+                } else Modifier
+                Box(Modifier.weight(1f, fill = false).then(sameHeight)) {
+                    AnimatedContent(
+                        vm.settingsView,
+                        transitionSpec = {
+                            val dir = if (targetState == SettingsView.HOLIDAYS) 1 else -1
+                            (slideInHorizontally { dir * it / 14 } + fadeIn()) togetherWith fadeOut()
+                        },
+                        label = "settingsView",
+                    ) { view ->
+                        if (view == SettingsView.MAIN) {
+                            val scroll = rememberScrollState()
+                            Box(Modifier.scrollBar(scroll, flashOnOpen = false).verticalScroll(scroll)) {
+                                Box(Modifier.onSizeChanged { mainH = it.height }) { MainSettings(vm) }
+                            }
+                        } else HolidaySettings(vm)
+                    }
                 }
                 PillButton("Done", Icons.Check, { vm.toggleSettings() }, Modifier.padding(top = 16.dp).fillMaxWidth().height(44.dp), fill = t.fill, fg = t.onFill, fontSize = 15.sp)
             }
@@ -262,35 +277,87 @@ private fun HolidaySettings(vm: AlarmViewModel) {
             }
             Text("PUBLIC HOLIDAYS", fontFamily = Outfit, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp, color = t.muted)
         }
-        val code = Holidays.resolve(s.country)
-        // Changing country starts its holidays fresh: all marked Skip.
-        CountryPicker(code) { v -> vm.updateSettings { it.copy(country = v, holRing = emptySet()) } }
-        Text(
-            "Alarms with “Skip holidays” turned on stay silent on the holidays marked Skip. Tap to let one ring. " +
-                "Showing the next 12 months of national holidays.",
-            fontFamily = Outfit, fontSize = 12.sp, lineHeight = 17.sp, color = t.muted,
-        )
-        Column {
-            Holidays.upcoming(code, vm.now.toLocalDate()).forEach { h ->
-                val on = h.key !in s.holRing
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 44.dp).drawBottomLine(t.line),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Text(h.date.format(fmt), Modifier.width(78.dp), fontFamily = Outfit, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = t.ink)
-                    Text(h.name, Modifier.weight(1f), fontFamily = Outfit, fontSize = 13.sp, color = t.ink)
-                    Box(
-                        Modifier.height(30.dp).clip(CircleShape)
-                            .then(if (on) Modifier.background(t.fill) else Modifier.background(t.surface2).border(1.5.dp, t.line, CircleShape))
-                            .clickable(role = Role.Switch) {
-                                vm.updateSettings { st -> st.copy(holRing = if (h.key in st.holRing) st.holRing - h.key else st.holRing + h.key) }
-                            }
-                            .padding(horizontal = 12.dp),
-                        contentAlignment = Alignment.Center,
-                    ) { Text("Skip", fontFamily = Outfit, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = if (on) t.onFill else t.muted) }
+        // The header above stays put; everything below scrolls.
+        val scroll = rememberScrollState()
+        Column(
+            Modifier.weight(1f, fill = false).scrollBar(scroll, flashOnOpen = true).verticalScroll(scroll),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            val code = Holidays.resolve(s.country)
+            // Changing country starts its holidays fresh: all marked Skip.
+            CountryPicker(code) { v -> vm.updateSettings { it.copy(country = v, holRing = emptySet()) } }
+            Text(
+                "Alarms with ‘Skip holidays’ skips on the days enabled below.\n" +
+                    "Tap the ‘Skip’ button to enable or disable any holiday.",
+                fontFamily = Outfit, fontSize = 12.sp, lineHeight = 17.sp, color = t.muted,
+            )
+            Column {
+                Holidays.upcoming(code, vm.now.toLocalDate()).forEach { h ->
+                    val on = h.key !in s.holRing
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 44.dp).drawBottomLine(t.line),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(h.date.format(fmt), Modifier.width(78.dp), fontFamily = Outfit, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = t.ink)
+                        Text(h.name, Modifier.weight(1f), fontFamily = Outfit, fontSize = 13.sp, color = t.ink)
+                        val ink = if (on) t.onFill else t.muted
+                        Row(
+                            Modifier.height(30.dp).clip(CircleShape)
+                                .then(if (on) Modifier.background(t.fill) else Modifier.background(t.surface2).border(1.5.dp, t.line, CircleShape))
+                                .clickable(role = Role.Checkbox) {
+                                    vm.updateSettings { st -> st.copy(holRing = if (h.key in st.holRing) st.holRing - h.key else st.holRing + h.key) }
+                                }
+                                .padding(start = 8.dp, end = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            // A tick when this holiday is skipped; the space stays so the pill keeps its width.
+                            Box(Modifier.size(16.dp), contentAlignment = Alignment.Center) { if (on) Icon(Icons.Check, ink, Modifier.size(14.dp)) }
+                            Text("Skip", fontFamily = Outfit, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = ink)
+                        }
+                    }
                 }
             }
         }
+    }
+}
+
+/**
+ * A thin scroll bar in the panel's right margin. It flashes once when the holiday list opens
+ * (so you can see it scrolls), shows while scrolling, and fades out shortly after.
+ */
+@Composable
+private fun Modifier.scrollBar(scroll: androidx.compose.foundation.ScrollState, flashOnOpen: Boolean): Modifier {
+    val t = T
+    val alpha = remember { androidx.compose.animation.core.Animatable(0f) }
+    var flash by remember { mutableIntStateOf(0) }
+    val handled = remember { intArrayOf(0) }
+    LaunchedEffect(Unit) {
+        if (flashOnOpen) { kotlinx.coroutines.delay(350); flash++ } // after the slide-in
+    }
+    LaunchedEffect(scroll.isScrollInProgress, flash) {
+        val fade = androidx.compose.animation.core.tween<Float>(400)
+        if (!scroll.isScrollInProgress && flash == handled[0]) {
+            kotlinx.coroutines.delay(600); alpha.animateTo(0f, fade); return@LaunchedEffect
+        }
+        handled[0] = flash
+        if (scroll.maxValue > 0) alpha.animateTo(1f, androidx.compose.animation.core.tween(150))
+        if (!scroll.isScrollInProgress) { kotlinx.coroutines.delay(1000); alpha.animateTo(0f, fade) }
+    }
+    return this.drawWithContent {
+        drawContent()
+        val a = alpha.value
+        val max = scroll.maxValue
+        if (a <= 0f || max <= 0 || max == Int.MAX_VALUE) return@drawWithContent
+        val viewH = size.height
+        val thumbH = (viewH * viewH / (viewH + max)).coerceAtLeast(28.dp.toPx())
+        val top = (viewH - thumbH) * scroll.value / max
+        val w = 3.dp.toPx()
+        drawRoundRect(
+            t.muted.copy(alpha = 0.7f * a),
+            topLeft = Offset(size.width + 6.5.dp.toPx(), top),
+            size = androidx.compose.ui.geometry.Size(w, thumbH),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(w / 2),
+        )
     }
 }
 

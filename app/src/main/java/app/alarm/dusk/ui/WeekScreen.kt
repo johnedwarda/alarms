@@ -216,8 +216,9 @@ fun WeekGrid(vm: AlarmViewModel, starClock: (() -> Float)? = null) {
             val isSel = a.id == vm.sel
             val faded = vm.sel != null && !isSel
             val y = yOf(a.time)
+            val off = setOff || !a.enabled
             var ink = if (isSel) t.accentText else if (faded) t.faded else t.accent
-            if (setOff) ink = if (isSel) t.offSel else t.off
+            if (off) ink = if (isSel) t.offSel else t.off
             if (a.rec == Rec.MULTI && days.size > 1) segs += SegUi(a.id, xOf(days.first()), xOf(days.last()), y, ink)
             val multiSel = isSel && !setOff
             val slots = if (multiSel) (0..6).toList() else days
@@ -235,7 +236,7 @@ fun WeekGrid(vm: AlarmViewModel, starClock: (() -> Float)? = null) {
                     a.id, d, xOf(d), y, on,
                     size = if (isSel) (if (on) 22f else 18f) else 18f,
                     fill = fill, borderW = bw, border = border, dashed = dashed,
-                    halo = if (isSel && on) (if (setOff) t.offHalo else t.halo) else null,
+                    halo = if (isSel && on) (if (off) t.offHalo else t.halo) else null,
                     check = multiSel && on, checkColor = if (a.rec == Rec.ONCE) ink else t.ground,
                     label = label, draggable = isSel && on,
                 )
@@ -250,7 +251,12 @@ fun WeekGrid(vm: AlarmViewModel, starClock: (() -> Float)? = null) {
             vm.anchorDay?.takeIf { it in sd } ?: if (vm.today in sd) vm.today else sd.first()
         }
         val calloutTop = sel?.let { yOf(it.time) + 27f } ?: 0f
-        val contentH = if (sel != null) maxOf(gridH, calloutTop + maxOf(calloutH, 420f) + 16f) else gridH
+        // While the undo banner is up, the callout keeps clear of it: room below for the banner
+        // (48 tall, 12 above the navigation bar) plus a small gap.
+        val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding().value
+        val toastUp = vm.toast != null
+        val toastRoom = if (toastUp) navBottom + 12f + 48f + 8f else 0f
+        val contentH = if (sel != null) maxOf(gridH, calloutTop + maxOf(calloutH, 420f) + 16f + toastRoom) else gridH
 
         // First open: start around the earliest alarm (or 04:00).
         LaunchedEffect(Unit) {
@@ -258,13 +264,25 @@ fun WeekGrid(vm: AlarmViewModel, starClock: (() -> Float)? = null) {
             val target = if (first != null) yOf(first) - 1.5f * hour else 4 * hour - 8f
             scroll.scrollTo(with(density) { target.coerceAtLeast(0f).dp.roundToPx() })
         }
+        // ± moves the grid, not the callout: scroll by the same distance the alarm moved, so the
+        // callout stays where it is on screen. Wrapping past midnight jumps, so that just scrolls into view.
+        val hourNow by rememberUpdatedState(hour)
+        DisposableEffect(vm) {
+            vm.onStep = { from, to ->
+                if (kotlin.math.abs(to - from) < 720) {
+                    val dy = with(density) { ((to - from) / 60f * hourNow).dp.toPx() }
+                    scroll.dispatchRawDelta(dy)
+                }
+            }
+            onDispose { vm.onStep = null }
+        }
         // Keep the open callout (and its dot) on screen.
-        LaunchedEffect(vm.ensureTick, calloutH, vm.dragging, sel?.time) {
+        LaunchedEffect(vm.ensureTick, calloutH, vm.dragging, sel?.time, toastUp) {
             if (sel == null || vm.dragging) return@LaunchedEffect
             delay(30)
             val px = { v: Float -> with(density) { v.dp.toPx() } }
             val lo = px(calloutTop - 27f - 22f - 10f)
-            val hi = px(calloutTop + calloutH + 12f)
+            val hi = px(calloutTop + calloutH + 12f + toastRoom)
             val vh = scroll.viewportSize.toFloat()
             val cur = scroll.value.toFloat()
             val to = when {
@@ -575,8 +593,21 @@ private fun Callout(vm: AlarmViewModel, a: Alarm, top: Float, width: Float, arro
             TimeAndName(vm, a)
             RepeatControls(vm, a)
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // The icon is this alarm's dot as the grid draws it: bright while on, grey once disabled.
+                val dotInk = if (a.enabled && vm.settings.allOn) t.accentText else t.offSel
+                Row(
+                    Modifier.weight(1f).height(52.dp).clip(CircleShape).clickable(role = Role.Button) { vm.toggleEnabled() },
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(16.dp).clip(CircleShape).background(dotInk), contentAlignment = Alignment.Center) {
+                        // The tick a selected alarm's dots carry on the grid (scaled from 10 on a 22 dot).
+                        if (vm.settings.allOn) Icon(Icons.CheckBold, t.ground, Modifier.size(7.5.dp))
+                    }
+                    Text(if (a.enabled) "Disable" else "Enable", fontFamily = Outfit, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = t.ink)
+                }
                 PillButton("Delete", Icons.Trash, { vm.deleteSelected() }, Modifier.weight(1f).height(52.dp), outline = t.dangerLine, fg = t.danger, fontSize = 15.sp)
-                PillButton("Done", Icons.Check, { vm.saveAndClose() }, Modifier.weight(2f).height(52.dp), fill = t.fill, fg = t.onFill)
+                PillButton("Done", Icons.Check, { vm.saveAndClose() }, Modifier.weight(1.2f).height(52.dp), fill = t.fill, fg = t.onFill)
             }
         }
         // Pointer toward the alarm's dot.
@@ -586,6 +617,93 @@ private fun Callout(vm: AlarmViewModel, a: Alarm, top: Float, width: Float, arro
             drawLine(t.panelEdge, Offset(0f, w / 2), Offset(size.width, w / 2), w)
             drawLine(t.panelEdge, Offset(w / 2, 0f), Offset(w / 2, size.height), w)
         }
+    }
+}
+
+/**
+ * Reads a typed time: "7", "730", "0730", "1930" or "7:30". On a 12-hour clock, 1–12 keeps the
+ * alarm's current AM/PM (13–23 and 0 are taken as 24-hour). Null when it isn't a valid time.
+ */
+internal fun parseTypedTime(text: String, clock24: Boolean, current: Int): Int? {
+    val s = text.trim()
+    val (h, m) = if (':' in s || '.' in s) {
+        val parts = s.split(':', '.')
+        if (parts.size != 2) return null
+        (parts[0].toIntOrNull() ?: return null) to (parts[1].ifEmpty { "0" }.toIntOrNull() ?: return null)
+    } else {
+        if (s.isEmpty() || s.length > 4 || !s.all { it.isDigit() }) return null
+        when (s.length) {
+            1, 2 -> s.toInt() to 0
+            else -> s.dropLast(2).toInt() to s.takeLast(2).toInt()
+        }
+    }
+    if (h !in 0..23 || m !in 0..59) return null
+    val hour = if (!clock24 && h in 1..12) h % 12 + (if (current >= 720) 12 else 0) else h
+    return hour * 60 + m
+}
+
+/**
+ * Formats the time field as it's typed: the colon goes in by itself when the third digit is
+ * typed ("073" → "07:3", "0730" → "07:30"). A colon typed by hand ("7:30") is kept.
+ */
+internal fun withAutoColon(raw: String): String {
+    val clean = raw.filter { it.isDigit() || it == ':' }
+    if (':' in clean) {
+        val h = clean.substringBefore(':').take(2)
+        val m = clean.substringAfter(':').filter { it.isDigit() }.take(2)
+        return "$h:$m"
+    }
+    val d = clean.take(4)
+    return if (d.length >= 3) d.take(2) + ":" + d.drop(2) else d
+}
+
+/** The callout's time: tap it to type a new one. */
+@Composable
+private fun TypableTime(vm: AlarmViewModel, a: Alarm) {
+    val t = T
+    val s = vm.settings
+    val size = if (s.clock24) 30.sp else 24.sp
+    var editing by remember { mutableStateOf(false) }
+    if (!editing) {
+        Text(
+            fmtTime(a.time, s.clock24), fontFamily = Outfit, fontSize = size, fontWeight = FontWeight.Medium,
+            color = t.ink, textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(min = 84.dp).clip(RoundedCornerShape(8.dp))
+                .clickable(onClickLabel = "Type a time") { editing = true },
+        )
+        return
+    }
+    val start = remember { "%d:%02d".format(if (s.clock24) a.time / 60 else (a.time / 60 + 11) % 12 + 1, a.time % 60) }
+    var value by remember {
+        mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(start, androidx.compose.ui.text.TextRange(0, start.length)))
+    }
+    val focus = remember { FocusRequester() }
+    var hadFocus by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    fun commit() {
+        if (!editing) return
+        parseTypedTime(value.text, s.clock24, a.time)?.let { vm.setTime(it) }
+        editing = false
+    }
+    Row(Modifier.widthIn(min = 84.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+        val valid = parseTypedTime(value.text, s.clock24, a.time) != null
+        BasicTextField(
+            value, { v ->
+                val text = withAutoColon(v.text)
+                value = androidx.compose.ui.text.input.TextFieldValue(text, androidx.compose.ui.text.TextRange(text.length))
+            },
+            Modifier.width(if (s.clock24) 84.dp else 64.dp).focusRequester(focus).onFocusChanged {
+                if (it.isFocused) hadFocus = true else if (hadFocus) commit()
+            },
+            singleLine = true,
+            textStyle = TextStyle(fontFamily = Outfit, fontSize = size, fontWeight = FontWeight.Medium,
+                color = if (valid) t.accentText else t.muted, textAlign = TextAlign.Center),
+            cursorBrush = SolidColor(t.accentText),
+            keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { commit() }),
+        )
+        // 12-hour clock: the period the typed hour goes into.
+        if (!s.clock24) Text(if (a.time >= 720) "PM" else "AM", fontFamily = Outfit, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = t.muted)
     }
 }
 
@@ -599,13 +717,10 @@ private fun TimeAndName(vm: AlarmViewModel, a: Alarm) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             RepeatStep(Icons.Minus, "1 minute earlier") { vm.step(-1) }
-            Text(
-                fmtTime(a.time, s.clock24), fontFamily = Outfit, fontSize = if (s.clock24) 30.sp else 24.sp, fontWeight = FontWeight.Medium,
-                color = t.ink, textAlign = TextAlign.Center, modifier = Modifier.widthIn(min = 84.dp),
-            )
+            TypableTime(vm, a)
             RepeatStep(Icons.Plus, "1 minute later") { vm.step(1) }
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (vm.editingName) {
                 val focus = remember { FocusRequester() }
                 var text by remember { mutableStateOf(a.name) }
@@ -630,12 +745,15 @@ private fun TimeAndName(vm: AlarmViewModel, a: Alarm) {
                     )
                 }
             } else {
-                Row(verticalAlignment = Alignment.Top, modifier = Modifier.heightIn(min = 28.dp)) {
+                Row(verticalAlignment = Alignment.Top) {
                     Text(
-                        a.name.ifBlank { autoName(a) }, Modifier.weight(1f, fill = false).padding(top = 4.dp),
+                        a.name.ifBlank { autoName(a) }, Modifier.weight(1f, fill = false),
                         fontFamily = Outfit, fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold, color = t.accentText,
                     )
-                    IconButton(Icons.Pencil, "Rename alarm", t.muted, { vm.editingName = true }, Modifier.size(36.dp).offset(y = (-4).dp), iconSize = 16.dp)
+                    // The pencil's touch area overhangs its slot, so the row is only as tall as the name.
+                    Box(Modifier.size(32.dp, 19.dp), contentAlignment = Alignment.Center) {
+                        IconButton(Icons.Pencil, "Rename alarm", t.muted, { vm.editingName = true }, Modifier.requiredSize(36.dp), iconSize = 16.dp)
+                    }
                 }
             }
             Text(subLine(vm, a), fontFamily = Outfit, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = t.soft, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -645,6 +763,7 @@ private fun TimeAndName(vm: AlarmViewModel, a: Alarm) {
 
 private fun subLine(vm: AlarmViewModel, a: Alarm): String {
     if (!vm.settings.allOn) return "All alarms are off"
+    if (!a.enabled) return "Off · won’t ring"
     val next = Occurrences.next(a, vm.settings, vm.now) ?: return ""
     val until = Duration.between(vm.now.withSecond(0).withNano(0), next).toMinutes()
     val k = ChronoUnit.DAYS.between(vm.now.toLocalDate(), next.toLocalDate())

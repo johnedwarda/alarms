@@ -56,7 +56,7 @@ class RingService : Service() {
         Scheduler.rescheduleAll(this)
         ensureChannel(this)
         val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED else 0
-        if (alarm == null || !repo.data.value.settings.allOn) {
+        if (alarm == null || !alarm.enabled || !repo.data.value.settings.allOn) {
             // Started with startForegroundService, so it must enter the foreground before leaving.
             if (_ringing.value == null) {
                 ServiceCompat.startForeground(

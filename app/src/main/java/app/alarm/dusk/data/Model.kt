@@ -19,6 +19,8 @@ data class Alarm(
     val skipHol: Boolean = false,
     /** A single upcoming date to stay silent on ("Dismiss next"). */
     val skipDate: LocalDate? = null,
+    /** Off: kept on the grid (greyed) but never rings until turned back on. */
+    val enabled: Boolean = true,
 ) {
     fun dayList(): List<Int> = when (rec) {
         Rec.MULTI -> days.sorted()

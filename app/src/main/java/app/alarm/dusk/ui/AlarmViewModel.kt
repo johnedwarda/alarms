@@ -153,7 +153,15 @@ class AlarmViewModel(app: Application) : AndroidViewModel(app) {
         repo.update { data -> data.copy(alarms = data.alarms.map { if (it.id == id) fn(it) else it }) }
     }
 
-    fun step(dm: Int) = edit { it.copy(time = (it.time + dm + 1440) % 1440) }
+    /** Set by the week grid: scrolls it along with a ± step so the callout stays put on screen. */
+    var onStep: ((from: Int, to: Int) -> Unit)? = null
+
+    fun step(dm: Int) {
+        val from = selected?.time ?: return
+        val to = (from + dm + 1440) % 1440
+        edit { it.copy(time = to) }
+        onStep?.invoke(from, to)
+    }
 
     fun setTime(t: Int) = edit { if (it.time == t) it else it.copy(time = t) }
 
@@ -185,6 +193,8 @@ class AlarmViewModel(app: Application) : AndroidViewModel(app) {
         else if (a.skipDate != null) a.copy(skipDate = null)
         else a.copy(skipDate = Occurrences.nextUnskipped(a, now))
     }
+
+    fun toggleEnabled() = edit { it.copy(enabled = !it.enabled) }
 
     fun toggleSkipHol() = edit { if (it.isRepeating) it.copy(skipHol = !it.skipHol) else it }
 

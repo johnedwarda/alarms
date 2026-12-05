@@ -59,6 +59,7 @@ class Repo private constructor(private val app: Context) {
         put("id", a.id); put("time", a.time); put("rec", a.rec.name); put("day", a.day)
         put("days", JSONArray(a.days.sorted())); put("name", a.name); put("skipHol", a.skipHol)
         a.skipDate?.let { put("skipDate", it.toString()) }
+        put("enabled", a.enabled)
     }
 
     private fun alarmFrom(o: JSONObject): Alarm {
@@ -68,6 +69,7 @@ class Repo private constructor(private val app: Context) {
             day = o.getInt("day"), days = days, name = o.optString("name", ""),
             skipHol = o.optBoolean("skipHol", false),
             skipDate = o.optString("skipDate", "").takeIf { it.isNotEmpty() }?.let(LocalDate::parse),
+            enabled = o.optBoolean("enabled", true),
         )
     }
 
