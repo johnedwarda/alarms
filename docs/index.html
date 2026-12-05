@@ -20,7 +20,7 @@
   h1 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; min-width: 0; }
   @media (max-width: 389px) { h1 .ip { display: none; } }
   h1 span { color: var(--muted); font-weight: 400; }
-  main { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; justify-content: center; align-items: flex-start; gap: 40px; padding: 16px 0 24px; }
+  main { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; justify-content: center; align-items: flex-start; gap: 64px; padding: 16px 0 24px; }
   figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
   .frame { position: relative; overflow: hidden; border-radius: var(--r, 44px); background: #000;
     box-shadow: 0 0 0 var(--b, 10px) #07060A, 0 0 0 calc(var(--b, 10px) + 1px) var(--line), 0 24px 60px rgba(0,0,0,0.35); }
@@ -29,6 +29,36 @@
   body.phone header { padding: 12px 16px; }
   body.phone h1 { font-size: 15px; }
   body.phone main { padding: 0 0 12px; align-items: center; }
+  /* case study: a scrolling column beside the phone on desktop, below it on phones */
+  #case { width: min(560px, 100%); padding: 4px 28px 48px 4px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 20px, #000 calc(100% - 48px), transparent 100%);
+            mask-image: linear-gradient(to bottom, transparent 0, #000 20px, #000 calc(100% - 48px), transparent 100%); }
+  #case::-webkit-scrollbar { width: 6px; } #case::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+  #case .kicker { margin: 20px 0 6px; font-size: 13px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pill); }
+  #case h2 { margin: 0; font-size: clamp(34px, 4vw, 48px); line-height: 1.02; font-weight: 600; letter-spacing: -0.03em; }
+  #case .lede { margin: 12px 0 28px; font-size: 20px; line-height: 1.35; color: var(--muted); }
+  #case .facts { margin: 0 0 8px; display: grid; gap: 10px; padding: 18px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  #case .facts div { display: grid; grid-template-columns: 96px 1fr; gap: 12px; }
+  #case dt { color: var(--muted); font-size: 14px; } #case dd { margin: 0; font-size: 15px; }
+  #case section { padding-top: 36px; }
+  #case h3 { margin: 0 0 14px; font-size: 13px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  #case h4 { margin: 26px 0 8px; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; display: flex; align-items: center; gap: 10px; }
+  #case h4 span { width: 26px; height: 26px; border-radius: 13px; flex: none; display: grid; place-items: center; font-size: 13px; font-weight: 600; background: var(--pill); color: var(--on-pill); }
+  #case p, #case li { font-size: 16.5px; line-height: 1.6; }
+  #case p { margin: 0 0 14px; }
+  #case p.big { font-size: 24px; line-height: 1.35; font-weight: 500; letter-spacing: -0.01em; }
+  #case em { font-style: normal; color: var(--on); }
+  #case strong { font-weight: 600; }
+  #case ul { margin: 0 0 14px; padding-left: 20px; } #case li { margin: 0 0 8px; }
+  #case ul.dots { list-style: none; padding: 0; }
+  #case ul.dots li { display: flex; align-items: center; gap: 6px; }
+  #case ul.dots li span { margin-left: 8px; }
+  #case ul.dots i { width: 12px; height: 12px; border-radius: 6px; flex: none; background: var(--on); }
+  #case ul.dots i.ring { background: none; box-shadow: inset 0 0 0 2.5px var(--on); }
+  body.stack { height: auto; min-height: 100%; }
+  body.stack main { flex-direction: column; align-items: center; gap: 8px; }
+  body.stack #case { height: auto !important; margin-top: 0 !important; overflow: visible; -webkit-mask-image: none; mask-image: none; padding: 8px 20px 56px; }
+  body.phone #case h2 { font-size: 36px; }
   #back { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 12px; height: 44px; padding: 0 6px 0 18px; border: 0;
     border-radius: 22px; background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); font-family: inherit; font-size: 15px; font-weight: 500; line-height: 1;
     cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background 0.25s; }
@@ -44,6 +74,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
 <script src="dc-lite.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
 </head>
 <body>
 <header>
@@ -55,6 +87,66 @@
   <figure id="main">
     <div class="frame"><div class="stage"><p class="status">Loading…</p></div></div>
   </figure>
+  <article id="case" aria-labelledby="case-title">
+    <p class="kicker">Case study</p>
+    <h2 id="case-title">Alarm, reimagined</h2>
+    <p class="lede">Your week at a glance. Skip, don’t switch off.</p>
+    <dl class="facts">
+      <div><dt>Role</dt><dd>Product design, prototyping, Android build</dd></div>
+      <div><dt>Type</dt><dd>Solo personal project</dd></div>
+      <div><dt>Platform</dt><dd>Android 8.0+, with this interactive prototype</dd></div>
+    </dl>
+
+    <section>
+      <h3>The problem</h3>
+      <p>Alarm apps haven’t changed much in a decade: a long list of times, each with a toggle. That list hides two everyday frustrations.</p>
+      <p><strong>You can’t see your week.</strong> A list tells you <em>what</em> alarms exist, not <em>when</em> they ring. To answer “what wakes me up on Thursday?” you read every row, check its repeat days and assemble the week in your head.</p>
+      <p><strong>Turning an alarm off is a trap.</strong> A bank holiday or a day off means flipping the toggle off, and then remembering to flip it back on. Forget, and you oversleep on Monday. The toggle mixes up two different intents: <em>“I don’t want this alarm anymore”</em> and <em>“I don’t want it this once.”</em></p>
+    </section>
+
+    <section>
+      <h3>The idea</h3>
+      <p class="big">Put every alarm on one week grid, with days across the top and hours down the side. Then make “skip” the way to take a break, not “off”.</p>
+    </section>
+
+    <section>
+      <h3>Design decisions</h3>
+      <h4><span>1</span>The grid is the interface</h4>
+      <p>The week view isn’t a summary you visit; it’s where you do everything. Where a dot sits tells you when it rings, so the week reads in a glance: early starts, lie-ins and gaps show up as shapes, not rows of text.</p>
+      <h4><span>2</span>One tap to add</h4>
+      <p>Tap an empty spot and an alarm appears at that day and time. Press, hold and drag to set the exact time. There’s no form, picker wheel or Save button for the common case.</p>
+      <h4><span>3</span>Dots that explain themselves</h4>
+      <p>Repetition is shown by how a dot looks, so there’s no “Repeat: Mon, Tue, Wed…” label to read.</p>
+      <ul class="dots">
+        <li><i class="ring" aria-hidden="true"></i><span><strong>A ring</strong> rings once</span></li>
+        <li><i aria-hidden="true"></i><span><strong>A single dot</strong> rings weekly</span></li>
+        <li><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><span><strong>A row of dots</strong> repeats: daily, weekdays or the days you pick</span></li>
+      </ul>
+      <h4><span>4</span>Skip, don’t switch off</h4>
+      <p>The core decision. Instead of reaching for a toggle, an alarm can:</p>
+      <ul>
+        <li><strong>Skip the next ring.</strong> The skipped day fades on the grid and the alarm turns itself back on afterwards.</li>
+        <li><strong>Skip public holidays automatically.</strong> The country is detected from the phone and can be changed in Settings.</li>
+      </ul>
+      <p>There’s nothing to remember to turn back on, so the “forgot to re-enable it” failure can’t happen. Switching an alarm off is still there, next to Delete, for when you really mean it.</p>
+      <h4><span>5</span>Editing in place</h4>
+      <p>Selecting an alarm keeps you on the grid. Drag the dot to change the time, tap the time to type one, tap dots to choose days, use ± to fine-tune, and pick Once, Weekly, Daily or Weekdays. Undo covers discarded and deleted alarms, so changes are cheap to try.</p>
+    </section>
+
+    <section>
+      <h3>From prototype to app</h3>
+      <p>I first built the design as this interactive prototype to test the core interactions: tap to add, drag to adjust, and skip. Then I built it as a working Android app, with alarm-timing tests, a full-screen ringing screen over the lock screen, upcoming-alarm notifications, a 12/24-hour clock, vibration, and Dusk and Light themes.</p>
+    </section>
+
+    <section>
+      <h3>What I’d do next</h3>
+      <ul>
+        <li>Test the grid with people on irregular schedules, such as shift workers and parents.</li>
+        <li>Calendar awareness: skip when you’re on holiday, not only on public holidays.</li>
+        <li>Make the grid work well with screen readers, where a visual layout is hardest to convey.</li>
+      </ul>
+    </section>
+  </article>
 </main>
 <script>
   const W = 390, H = 844;
@@ -66,6 +158,9 @@
     const vw = document.documentElement.clientWidth, vh = window.innerHeight;
     const phone = vw < 520;
     document.body.classList.toggle('phone', phone);
+    // side by side when there's room for the phone and a readable column, otherwise the story goes below
+    const stack = vw < 940;
+    document.body.classList.toggle('stack', stack);
     // the frame's border (10px at full size) and corner radius scale with the phone
     const B = 10, RI = 44;
     const hh = document.querySelector('header').offsetHeight;
@@ -77,6 +172,10 @@
     frame.style.setProperty('--b', B * s + 'px');
     frame.style.setProperty('--r', RI * s + 'px');
     fig.querySelector('.stage').style.transform = 'scale(' + s + ')';
+    // the story column lines up with the phone's outer edge, top and bottom, and scrolls on its own
+    const kase = document.getElementById('case');
+    kase.style.height = stack ? '' : (H * s + 2 * B * s) + 'px';
+    kase.style.marginTop = stack ? '' : (-B * s) + 'px';
   }
   const back = document.getElementById('back');
   // Same as the browser's Back button; if this page was opened in a new tab, return to the page that linked here.
@@ -88,6 +187,21 @@
   window.addEventListener('resize', layout);
   layout();
   if (document.fonts) document.fonts.ready.then(layout);
+
+  // case study: sections rise in as they scroll into view (in the column on desktop, the page on phones)
+  if (window.gsap && window.ScrollTrigger && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    gsap.registerPlugin(ScrollTrigger);
+    const mm = gsap.matchMedia();
+    const reveal = (scroller) => {
+      gsap.from('#case > .kicker, #case > h2, #case > .lede, #case > .facts', { y: 24, autoAlpha: 0, duration: 0.8, ease: 'power3.out', stagger: 0.08, delay: 0.2 });
+      gsap.utils.toArray('#case section > *').forEach((el) => {
+        gsap.from(el, { y: 28, autoAlpha: 0, duration: 0.7, ease: 'power3.out',
+          scrollTrigger: { trigger: el, scroller: scroller, start: 'top 92%', once: true } });
+      });
+    };
+    mm.add('(min-width: 940px)', () => reveal('#case'));
+    mm.add('(max-width: 939px)', () => reveal(window));
+  }
 
   const view = params.get('view');
   const props = view ? { startView: view } : {};
