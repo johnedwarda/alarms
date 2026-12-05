@@ -48,7 +48,7 @@ object Occurrences {
         return now.toLocalDate().plusDays(7)
     }
 
-    /** The next ring date ignoring skips: what "Skip next" will silence. */
+    /** The next ring date ignoring skips: what "Dismiss next" will silence. */
     fun nextUnskipped(a: Alarm, now: LocalDateTime = LocalDateTime.now()): LocalDate? =
         a.dayList().map { nextDateOf(it, a.time, now) }.minOrNull()
 }
@@ -63,15 +63,16 @@ object Scheduler {
         val old = prefs.getStringSet("ids", emptySet())!!.mapNotNull { it.toIntOrNull() }
         old.forEach { am.cancel(firePI(ctx, it)) }
 
-        val scheduled = mutableSetOf<String>()
+        val nexts = mutableMapOf<Int, LocalDateTime>()
         if (data.settings.allOn) {
             for (a in data.alarms) {
                 val at = Occurrences.next(a, data.settings) ?: continue
                 setAt(ctx, am, at, firePI(ctx, a.id))
-                scheduled += a.id.toString()
+                nexts[a.id] = at
             }
         }
-        prefs.edit().putStringSet("ids", scheduled).apply()
+        prefs.edit().putStringSet("ids", nexts.keys.map { it.toString() }.toSet()).apply()
+        Upcoming.sync(ctx, data, nexts, old)
     }
 
     fun snooze(ctx: Context, id: Int, minutes: Int): LocalDateTime {

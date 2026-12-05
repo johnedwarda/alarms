@@ -17,7 +17,7 @@ data class Alarm(
     val name: String = "",
     /** Skip public holidays marked "Skip" in settings. */
     val skipHol: Boolean = false,
-    /** A single upcoming date to stay silent on ("Skip next"). */
+    /** A single upcoming date to stay silent on ("Dismiss next"). */
     val skipDate: LocalDate? = null,
 ) {
     fun dayList(): List<Int> = when (rec) {

@@ -23,6 +23,7 @@ import app.alarm.dusk.data.Alarm
 import app.alarm.dusk.data.Rec
 import app.alarm.dusk.data.Repo
 import app.alarm.dusk.schedule.Scheduler
+import app.alarm.dusk.schedule.Upcoming
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.time.format.DateTimeFormatter
@@ -215,6 +216,16 @@ class RingService : Service() {
             if (nm.getNotificationChannel(CHANNEL_INFO) == null) {
                 nm.createNotificationChannel(
                     NotificationChannel(CHANNEL_INFO, "Snoozed alarms", NotificationManager.IMPORTANCE_LOW),
+                )
+            }
+            if (nm.getNotificationChannel(Upcoming.CHANNEL) == null) {
+                nm.createNotificationChannel(
+                    NotificationChannel(Upcoming.CHANNEL, "Upcoming alarms", NotificationManager.IMPORTANCE_LOW).apply {
+                        description = "Silent notice of alarms in the next 24 hours, with Dismiss"
+                        setSound(null, null)
+                        enableVibration(false)
+                        setShowBadge(false)
+                    },
                 )
             }
         }

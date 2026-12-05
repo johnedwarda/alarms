@@ -121,8 +121,9 @@
         attrs.push([name, () => v]);
       }
     }
-    return (scope) => {
+    return (scope, key) => {
       const props = {};
+      if (key != null) props.key = key;
       for (const [k, f] of attrs) {
         const v = f(scope);
         if (v === undefined) continue;
@@ -141,13 +142,17 @@
   function compileKids(node) {
     const fs = [];
     node.childNodes.forEach((n) => { const f = compile(n); if (f) fs.push(f); });
+    // Every child is keyed by its place in the template, and each <sc-for>/<sc-if> group
+    // gets a Fragment of its own. Flattening groups into one sibling list gave sibling
+    // loops the same keys (0, 1, …), and React then kept stale nodes, such as the line
+    // of a deleted repeating alarm.
     return (scope) => {
       const out = [];
-      for (const f of fs) {
-        const r = f(scope);
-        if (r == null || r === '') continue;
-        if (Array.isArray(r)) out.push(...r); else out.push(r);
-      }
+      fs.forEach((f, j) => {
+        const r = f(scope, 'k' + j);
+        if (r == null || r === '') return;
+        if (Array.isArray(r)) { if (r.length) out.push(h(React.Fragment, { key: 'k' + j }, ...r)); } else out.push(r);
+      });
       return out;
     };
   }

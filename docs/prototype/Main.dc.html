@@ -1261,7 +1261,8 @@ class Component extends DCLogic {
       geo.tipArrow = dx - tipL - 5;
       // The tip stays until both are tried, and drops whichever part has already been done.
       const tapPart = sel.rec === 'multi' ? 'Tap dots to pick days' : 'Tap a dot to pick the day';
-      geo.tipText = s.tipTapped ? 'Drag a dot to adjust time' : (s.tipDragged ? tapPart : tapPart + '\n' + 'Drag a dot to adjust time');
+      const dragPart = sel.rec === 'multi' ? 'Drag a dot to adjust time' : 'Drag the dot to adjust time';
+      geo.tipText = s.tipTapped ? dragPart : (s.tipDragged ? tapPart : tapPart + '\n' + dragPart);
     } else {
       geo = { cLeft: 0, cTop: 0, arrowLeft: 0, arrowTop: 0, arrowBg: 'transparent', aBT: 'none', aBL: 'none', aBR: 'none', aBB: 'none', showTip: false, tipLeft: 0, tipTop: 0, tipArrow: 0, tipText: '' };
       this.lastCallout = null;
@@ -1581,7 +1582,7 @@ class Component extends DCLogic {
         later: step(1),
         isRecurring: isRec,
         actionCols: isRec ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)',
-        skipLabel: skipped ? 'Undo skip' : 'Skip next',
+        skipLabel: skipped ? 'Undo dismiss' : 'Dismiss next',
         toggleSkip: () => { if (isRec) this.update(sel.id, { skip: skipped ? null : nextD }); },
         onDelete: () => {
           this.calloutOut();
@@ -1615,7 +1616,7 @@ class Component extends DCLogic {
         tg2: this.toggleLook(skipped, t),
         skipHolChecked: isRec && sel.skipHol ? 'true' : 'false',
         skipNextChecked: skipped ? 'true' : 'false',
-        skipNextText: isRec ? 'Skip next · ' + this.SHORT[skipped ? sel.skip : nextD] : 'Skip next',
+        skipNextText: isRec ? 'Dismiss next · ' + this.SHORT[skipped ? sel.skip : nextD] : 'Dismiss next',
         cb2Bg: skipped ? t.fill : 'transparent',
         cb2Line: skipped ? t.fillLine : t.muted,
         cbBg: sel.skipHol ? t.fill : 'transparent',

@@ -26,7 +26,7 @@ class Repo private constructor(private val app: Context) {
 
     fun alarm(id: Int): Alarm? = _data.value.alarms.find { it.id == id }
 
-    /** Drops "skip next" dates that are already in the past. */
+    /** Drops "Dismiss next" dates that are already in the past. */
     fun clearStaleSkips() = update { d ->
         val today = LocalDate.now()
         d.copy(alarms = d.alarms.map { a ->

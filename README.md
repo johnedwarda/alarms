@@ -5,8 +5,10 @@ An Android alarm clock where every alarm sits on one week grid: days across the 
 - **Tap** an empty spot to add an alarm; **press and hold, then drag** to pick the exact time.
 - **Dots**: a ring rings once, a single dot is weekly, a row of dots repeats (daily, weekdays or chosen days).
 - **Edit**: drag a selected dot to change the time, tap dots to pick days, ± to fine-tune, rename, Once / Weekly / Daily / Weekdays.
-- **Skip, don't switch off**: skip the next ring or public holidays (Finland); the alarm turns itself back on afterwards.
+- **Skip, don't switch off**: dismiss the next ring or skip public holidays (Finland); the alarm turns itself back on afterwards.
+- **Upcoming**: a silent notification for each alarm in the next 24 hours, with Dismiss.
 - **Ringing**: full-screen over the lock screen, one-tap snooze, swipe to dismiss. Tones are synthesized on device (Sunrise fades in gently).
+- Portrait only, including the ring screen.
 - Dusk and Light themes, 12/24-hour clock, vibration, undo for discarded/deleted alarms.
 
 ## Build

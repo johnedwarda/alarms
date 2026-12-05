@@ -397,14 +397,19 @@ fun WeekGrid(vm: AlarmViewModel, starClock: (() -> Float)? = null) {
                 vm.ripple?.let { r -> key(r.key) { RippleRing(xOf(r.d), yOf(r.t), t.accent) } }
 
                 if (sel != null && !s.dotsTipDone && !vm.dragging && !setOff) {
+                    // Two lines, like the prototype; its bottom edge stays 26dp above the dot.
+                    val multi = sel.rec == Rec.MULTI
                     Row(
-                        Modifier.fillMaxWidth().offset(y = (yOf(sel.time) - 52f).dp).wrapContentWidth(Alignment.CenterHorizontally).height(26.dp)
-                            .clip(CircleShape).background(t.tint).border(1.dp, t.tintLine, CircleShape).padding(horizontal = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+                        Modifier.fillMaxWidth().offset(y = (yOf(sel.time) - 68f).dp).wrapContentWidth(Alignment.CenterHorizontally).height(42.dp)
+                            .clip(CircleShape).background(t.tint).border(1.dp, t.tintLine, CircleShape).padding(start = 12.dp, end = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(Icons.Hand, t.ink, Modifier.size(13.dp))
-                        Text((if (sel.rec == Rec.MULTI) "Tap dots to pick days" else "Tap a dot to pick the day") + " · drag to adjust time", maxLines = 1, fontFamily = Outfit, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = t.ink)
+                        Column {
+                            Text(if (multi) "Tap dots to pick days" else "Tap a dot to pick the day", maxLines = 1, fontFamily = Outfit, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, color = t.ink)
+                            Text(if (multi) "Drag a dot to adjust time" else "Drag the dot to adjust time", maxLines = 1, fontFamily = Outfit, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, color = t.ink)
+                        }
                     }
                 }
 
@@ -663,10 +668,11 @@ private fun RepeatControls(vm: AlarmViewModel, a: Alarm) {
         val rep = a.isRepeating
         val nextSkip = a.skipDate ?: Occurrences.nextUnskipped(a, vm.now)
         Row(Modifier.fillMaxWidth().alpha(if (rep) 1f else 0.5f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TogglePill("Skip holidays", Icons.CalendarCheck, rep && a.skipHol, rep, Modifier.weight(1f)) { vm.toggleSkipHol() }
+            // "Dismiss next · Mon" is the longer label, so it gets a little more room.
+            TogglePill("Skip holidays", Icons.CalendarCheck, rep && a.skipHol, rep, Modifier.weight(0.9f)) { vm.toggleSkipHol() }
             TogglePill(
-                if (rep && nextSkip != null) "Skip next · " + DAYS_SHORT[Occurrences.dow(nextSkip)] else "Skip next",
-                Icons.SkipNext, a.skipDate != null, rep, Modifier.weight(1f),
+                if (rep && nextSkip != null) "Dismiss next · " + DAYS_SHORT[Occurrences.dow(nextSkip)] else "Dismiss next",
+                Icons.SkipNext, a.skipDate != null, rep, Modifier.weight(1.1f),
             ) { vm.toggleSkipNext() }
         }
     }
