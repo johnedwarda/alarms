@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap">
 <style>
-  :root { --pill: #8F86FF; --on-pill: #0D0E10; --bg: #0E0C14; --ink: #F6ECF8; --muted: #B396C0; --line: rgba(255,255,255,0.14); --on: #F23FE4; }
-  @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --pill: #3B2BEF; --on-pill: #FFFFFF; --bg: #F4EEF7; --ink: #241530; --muted: #6E5A7A; --line: rgba(36,21,48,0.16); --on: #B4179F; } }
+  :root { --label: #B0A8C7; --pill: #8F86FF; --on-pill: #0D0E10; --bg: #0E0C14; --ink: #F6ECF8; --muted: #B396C0; --line: rgba(255,255,255,0.14); --on: #F23FE4; }
+  @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --label: #654077; --pill: #3B2BEF; --on-pill: #FFFFFF; --bg: #F4EEF7; --ink: #241530; --muted: #6E5A7A; --line: rgba(36,21,48,0.16); --on: #B4179F; } }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
   body { background: var(--bg); color: var(--ink); font-family: Outfit, system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; overflow-x: hidden; }
@@ -22,9 +22,10 @@
   h1 span { color: var(--muted); font-weight: 400; }
   main { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; justify-content: center; align-items: flex-start; gap: 64px; padding: 16px 0 24px; }
   figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-  /* label above the phone, level with the case study's label */
-  .pk { margin: 0; padding-top: 24px; align-self: stretch; font-size: 13px; line-height: 16px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pill); }
-  body.stack .pk { padding-top: 0; }
+    figure { position: relative; }
+  /* label running up the phone's left edge, from its top corner */
+  .pk { position: absolute; right: 100%; top: calc(-1 * var(--b, 10px)); margin: 0 calc(var(--b, 10px) + 12px) 0 0; writing-mode: vertical-rl; transform: rotate(180deg);
+    font-size: 13px; line-height: 16px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; color: var(--label); }
   .frame { position: relative; overflow: hidden; border-radius: var(--r, 44px); background: #000;
     box-shadow: 0 0 0 var(--b, 10px) #07060A, 0 0 0 calc(var(--b, 10px) + 1px) var(--line), 0 24px 60px rgba(0,0,0,0.35); }
   .stage { position: absolute; left: 0; top: 0; width: 390px; height: 844px; transform-origin: 0 0; }
@@ -32,12 +33,13 @@
   body.phone header { padding: 12px 16px; }
   body.phone h1 { font-size: 15px; }
   body.phone main { padding: 0 0 12px; align-items: center; }
+  body.phone figure { margin-left: 18px; }
   /* case study: a scrolling column beside the phone on desktop, below it on phones */
   #case { width: min(560px, 100%); padding: 4px 28px 48px 4px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent;
     -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 20px, #000 calc(100% - 48px), transparent 100%);
             mask-image: linear-gradient(to bottom, transparent 0, #000 20px, #000 calc(100% - 48px), transparent 100%); }
   #case::-webkit-scrollbar { width: 6px; } #case::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
-  #case .kicker { margin: 20px 0 6px; font-size: 13px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pill); }
+  #case .kicker { margin: 20px 0 6px; font-size: 13px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--label); }
   #case h2 { margin: 0; font-size: clamp(34px, 4vw, 48px); line-height: 1.02; font-weight: 600; letter-spacing: -0.03em; }
   #case .lede { margin: 12px 0 28px; font-size: 20px; line-height: 1.35; color: var(--muted); }
   #case .facts { margin: 0 0 8px; display: grid; gap: 10px; padding: 18px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
@@ -83,7 +85,7 @@
 <body>
 <header>
   <svg class="je" viewBox="2 6 81 96" role="img" aria-label="John Edward"><path d="M14 34H26V84Q26 98 12 98H6V87H9Q14 87 14 82Z" fill="currentColor"/><circle cx="20" cy="18" r="7.5" fill="#6A5CFF"/><path d="M35.5 57H73.5A19 19 0 1 0 69.1 69.2" fill="none" stroke="currentColor" stroke-width="11"/></svg>
-  <h1>Alarms <span>· <span class="ip">interactive </span>prototype</span></h1>
+  <h1>Alarms</h1>
   <button id="back" class="pill" type="button"><span>Back</span><span class="dot"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M10.5 10.5 3.5 3.5M3.5 9V3.5H9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
 </header>
 <main>
@@ -168,10 +170,9 @@
     // the frame's border (10px at full size) and corner radius scale with the phone
     const B = 10, RI = 44;
     const hh = document.querySelector('header').offsetHeight;
-    const stackNow = vw < 940, L = (stackNow ? 0 : 24) + 16 + 12; // the label above the phone
-    const s = phone ? Math.min((vw - 40) / (W + 2 * B), (vh - hh - 12 - 36 - L) / (H + 2 * B))
-      : Math.min(1, (vh - hh - 16 - 2 * B - 24 - L) / H, (vw - 32 - 2 * B) / W);
-    fig.style.gap = (12 + B * s) + 'px';
+    const s = phone ? Math.min((vw - 58) / (W + 2 * B), (vh - hh - 12 - 36) / (H + 2 * B))
+      : Math.min(1, (vh - hh - 16 - 2 * B - 24) / H, (vw - 32 - 2 * B) / W);
+    fig.style.setProperty('--b', B * s + 'px');
     const frame = fig.querySelector('.frame');
     frame.style.width = W * s + 'px';
     frame.style.height = H * s + 'px';
@@ -180,8 +181,8 @@
     fig.querySelector('.stage').style.transform = 'scale(' + s + ')';
     // the story column lines up with the phone's outer edge, top and bottom, and scrolls on its own
     const kase = document.getElementById('case');
-    kase.style.height = stack ? '' : (L + H * s + 2 * B * s) + 'px';
-    kase.style.marginTop = '';
+    kase.style.height = stack ? '' : (H * s + 2 * B * s) + 'px';
+    kase.style.marginTop = stack ? '' : (-B * s) + 'px';
   }
   const back = document.getElementById('back');
   // Same as the browser's Back button; if this page was opened in a new tab, return to the page that linked here.
