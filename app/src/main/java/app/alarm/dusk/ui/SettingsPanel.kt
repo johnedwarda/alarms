@@ -98,7 +98,7 @@ private fun MainSettings(vm: AlarmViewModel) {
             "Theme", s.theme, listOf(ThemeMode.SYSTEM to "System default", ThemeMode.DUSK to "Dusk", ThemeMode.LIGHT to "Light"),
         ) { v -> vm.updateSettings { it.copy(theme = v) } }
         Dropdown("Time format", s.clock24, listOf(true to "24-hour", false to "12-hour")) { v -> vm.updateSettings { it.copy(clock24 = v) } }
-        Dropdown("Sound", s.sound, Sound.entries.map { it to it.label }) { v -> vm.pickSound(v) }
+        Dropdown("Sound", s.sound, Sound.entries.map { it to it.label }, detail = { it.composer }) { v -> vm.pickSound(v) }
         Dropdown("Snooze", s.snooze, listOf(5, 10, 15, 20).map { it to "$it minutes" }) { v -> vm.updateSettings { it.copy(snooze = v) } }
         Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Vibration", fontFamily = Outfit, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = t.ink)
@@ -128,7 +128,7 @@ private fun MainSettings(vm: AlarmViewModel) {
 }
 
 @Composable
-private fun <V> Dropdown(label: String, value: V, options: List<Pair<V, String>>, onPick: (V) -> Unit) {
+private fun <V> Dropdown(label: String, value: V, options: List<Pair<V, String>>, detail: (V) -> String? = { null }, onPick: (V) -> Unit) {
     val t = T
     var open by remember { mutableStateOf(false) }
     val rot by animateFloatAsState(if (open) 180f else 0f, label = "chev")
@@ -154,7 +154,12 @@ private fun <V> Dropdown(label: String, value: V, options: List<Pair<V, String>>
                 options.forEach { (v, name) ->
                     val selected = v == value
                     DropdownMenuItem(
-                        text = { Text(name, fontFamily = Outfit, fontSize = 14.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, color = t.ink) },
+                        text = {
+                            Column {
+                                Text(name, fontFamily = Outfit, fontSize = 14.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, color = t.ink)
+                                detail(v)?.let { Text(it, fontFamily = Outfit, fontSize = 12.sp, color = t.muted) }
+                            }
+                        },
                         trailingIcon = if (selected) ({ Icon(Icons.Check, t.accentText, Modifier.size(16.dp)) }) else null,
                         onClick = { onPick(v); open = false },
                         modifier = Modifier.padding(horizontal = 4.dp).clip(RoundedCornerShape(10.dp)).then(if (selected) Modifier.background(t.optSel) else Modifier),

@@ -1469,7 +1469,7 @@ class Component extends DCLogic {
         return [
           mk('theme', 'Theme', s.theme, [['system', 'System default'], ['dusk', 'Dusk'], ['light', 'Light']], (v) => this.setState({ theme: v })),
           mk('clock', 'Time format', this.is24() ? '24' : '12', [['24', '24-hour'], ['12', '12-hour']], (v) => this.setState({ clock24: v === '24' })),
-          mk('sound', 'Sound', s.cfg[s.set].sound, [['Sunrise', 'Sunrise'], ['Bright morning', 'Bright morning'], ['Soft chimes', 'Soft chimes'], ['Classic bell', 'Classic bell'], ['Silent', 'Silent']], (v) => this.setCfg({ sound: v })),
+          mk('sound', 'Sound', s.cfg[s.set].sound, [['Sunrise', 'Sunrise'], ['Bright morning', 'Bright morning'], ['Soft chimes', 'Soft chimes'], ['Classic bell', 'Classic bell'], ['Prelude in C', 'Prelude in C'], ['Toccata', 'Toccata'], ['Für Elise', 'Für Elise'], ['Ode to Joy', 'Ode to Joy'], ['Fifth Symphony', 'Fifth Symphony'], ['Silent', 'Silent']], (v) => this.setCfg({ sound: v })),
           mk('snooze', 'Snooze', s.cfg[s.set].snooze, [[5, '5 minutes'], [10, '10 minutes'], [15, '15 minutes'], [20, '20 minutes']], (v) => this.setCfg({ snooze: v }))
         ];
       })(),

@@ -202,7 +202,8 @@ class AlarmViewModel(app: Application) : AndroidViewModel(app) {
     fun pickSound(s: Sound) {
         updateSettings { it.copy(sound = s) }
         preview?.stop()
-        preview = ToneEngine(s).also { it.start(rampMs = 0, limitMs = 2600) }
+        // Melodies get a longer preview so the tune is recognisable.
+        preview = ToneEngine(s).also { it.start(rampMs = 0, limitMs = if (s.composer != null) 6000 else 2600) }
     }
 
     fun openIntro() { settingsOpen = false; introOpen = true; updateSettings { it.copy(dotsTipDone = false) } }

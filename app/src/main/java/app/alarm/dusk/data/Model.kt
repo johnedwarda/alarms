@@ -30,11 +30,16 @@ data class Alarm(
 
 enum class ThemeMode { SYSTEM, DUSK, LIGHT }
 
-enum class Sound(val label: String) {
+enum class Sound(val label: String, val composer: String? = null) {
     SUNRISE("Sunrise"),
     BRIGHT("Bright morning"),
     CHIMES("Soft chimes"),
     BELL("Classic bell"),
+    BACH_PRELUDE("Prelude in C", "Bach"),
+    BACH_TOCCATA("Toccata", "Bach"),
+    BEETHOVEN_ELISE("Für Elise", "Beethoven"),
+    BEETHOVEN_JOY("Ode to Joy", "Beethoven"),
+    BEETHOVEN_FIFTH("Fifth Symphony", "Beethoven"),
     SILENT("Silent"),
 }
 
