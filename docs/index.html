@@ -10,22 +10,22 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap">
 <style>
-  :root { --label: #B0A8C7; --pill: #8F86FF; --on-pill: #0D0E10; --bg: #0E0C14; --ink: #F6ECF8; --muted: #B396C0; --line: rgba(255,255,255,0.14); --on: #F23FE4; }
+  :root { --gutter: clamp(16px, 4vw, 56px); --label: #B0A8C7; --pill: #8F86FF; --on-pill: #0D0E10; --bg: #0E0C14; --ink: #F6ECF8; --muted: #B396C0; --line: rgba(255,255,255,0.14); --on: #F23FE4; }
   @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --label: #654077; --pill: #3B2BEF; --on-pill: #FFFFFF; --bg: #F4EEF7; --ink: #241530; --muted: #6E5A7A; --line: rgba(36,21,48,0.16); --on: #B4179F; } }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
   body { background: var(--bg); color: var(--ink); font-family: Outfit, system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; overflow-x: hidden; }
-  header { width: 100%; flex: none; padding: 16px 20px; display: flex; align-items: center; justify-content: flex-start; gap: 10px; }
+  /* same margins and mark position as the portfolio's header */
+  header { width: 100%; flex: none; padding: 14px var(--gutter); display: flex; align-items: center; justify-content: flex-start; gap: 10px; }
   header .home { flex: none; display: block; color: inherit; border-radius: 8px; -webkit-tap-highlight-color: transparent; }
   header .home:focus-visible { outline: 2px solid var(--pill, #3B2BEF); outline-offset: 4px; }
-  header .je { width: 30px; height: 36px; display: block; transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  header .je { width: 28px; height: 34px; display: block; transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
   header .home:hover .je { transform: translate(-2px, -2px); }
   @media (prefers-reduced-motion: reduce) { header .je { transition: none; } }
   header .sep { flex: none; margin: 0 1px; font-size: 22px; line-height: 1; font-weight: 300; color: var(--muted); }
   h1 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; min-width: 0; }
-  @media (max-width: 389px) { h1 .ip { display: none; } }
-  h1 span { color: var(--muted); font-weight: 400; }
-  main { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; justify-content: center; align-items: flex-start; gap: 64px; padding: 16px 0 24px; }
+    h1 span { color: var(--muted); font-weight: 400; }
+  main { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; justify-content: center; align-items: flex-start; gap: 64px; padding: 16px var(--gutter) 24px; }
   figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
     figure { position: relative; }
   /* label running up the phone's left edge, from its top corner */
@@ -35,10 +35,8 @@
     box-shadow: 0 0 0 var(--b, 10px) #07060A, 0 0 0 calc(var(--b, 10px) + 1px) var(--line), 0 24px 60px rgba(0,0,0,0.35); }
   .stage { position: absolute; left: 0; top: 0; width: 390px; height: 844px; transform-origin: 0 0; }
   .status { padding: 24px; color: var(--muted); font-size: 14px; }
-  body.phone header { padding: 12px 16px; }
-  body.phone h1 { font-size: 15px; }
-  body.phone main { padding: 0 0 12px; align-items: center; }
-  body.phone figure { margin-left: 18px; }
+  body.phone main { padding: 0 var(--gutter) 12px; align-items: center; }
+  body.phone figure { margin-left: 28px; } /* room for the side label, which then lines up with the margin */
   /* case study: a scrolling column beside the phone on desktop, below it on phones */
   #case { width: min(560px, 100%); padding: 4px 28px 48px 4px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent;
     -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 20px, #000 calc(100% - 48px), transparent 100%);
@@ -67,7 +65,7 @@
   #case ul.dots i.ring { background: none; box-shadow: inset 0 0 0 2.5px var(--on); }
   body.stack { height: auto; min-height: 100%; }
   body.stack main { flex-direction: column; align-items: center; gap: 8px; }
-  body.stack #case { height: auto !important; margin-top: 0 !important; overflow: visible; -webkit-mask-image: none; mask-image: none; padding: 8px 20px 56px; }
+  body.stack #case { height: auto !important; margin-top: 0 !important; overflow: visible; -webkit-mask-image: none; mask-image: none; padding: 8px 0 56px; }
   body.phone #case h2 { font-size: 36px; }
   #back { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 12px; height: 44px; padding: 0 6px 0 18px; border: 0;
     border-radius: 22px; background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); font-family: inherit; font-size: 15px; font-weight: 500; line-height: 1;
@@ -78,7 +76,6 @@
   #back:hover .dot { transform: translate(-2px, -2px); }
   #back:active .dot { transform: scale(0.92); }
   #back:focus-visible { outline: 2px solid var(--pill); outline-offset: 3px; }
-  @media (max-width: 519px) { #back { height: 40px; border-radius: 20px; padding: 0 6px 0 16px; gap: 10px; font-size: 14px; } #back .dot { width: 28px; height: 28px; border-radius: 14px; } }
   @media (prefers-reduced-motion: reduce) { #back .dot { transition: none; } }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
@@ -175,7 +172,8 @@
     // the frame's border (10px at full size) and corner radius scale with the phone
     const B = 10, RI = 44;
     const hh = document.querySelector('header').offsetHeight;
-    const s = phone ? Math.min((vw - 58) / (W + 2 * B), (vh - hh - 12 - 36) / (H + 2 * B))
+    const g = Math.min(56, Math.max(16, vw * 0.04)); // the page gutter
+    const s = phone ? Math.min((vw - 2 * g - 28) / (W + 2 * B), (vh - hh - 12 - 36) / (H + 2 * B))
       : Math.min(1, (vh - hh - 16 - 2 * B - 24) / H, (vw - 32 - 2 * B) / W);
     fig.style.setProperty('--b', B * s + 'px');
     fig.style.setProperty('--r', RI * s + 'px');
