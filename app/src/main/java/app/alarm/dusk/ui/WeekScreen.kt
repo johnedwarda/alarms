@@ -57,6 +57,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -593,21 +594,8 @@ private fun Callout(vm: AlarmViewModel, a: Alarm, top: Float, width: Float, arro
             TimeAndName(vm, a)
             RepeatControls(vm, a)
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                // The icon is this alarm's dot as the grid draws it: bright while on, grey once disabled.
-                val dotInk = if (a.enabled && vm.settings.allOn) t.accentText else t.offSel
-                Row(
-                    Modifier.weight(1f).height(52.dp).clip(CircleShape).clickable(role = Role.Button) { vm.toggleEnabled() },
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(Modifier.size(16.dp).clip(CircleShape).background(dotInk), contentAlignment = Alignment.Center) {
-                        // The tick a selected alarm's dots carry on the grid (scaled from 10 on a 22 dot).
-                        if (vm.settings.allOn) Icon(Icons.CheckBold, t.ground, Modifier.size(7.5.dp))
-                    }
-                    Text(if (a.enabled) "Disable" else "Enable", fontFamily = Outfit, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = t.ink)
-                }
                 PillButton("Delete", Icons.Trash, { vm.deleteSelected() }, Modifier.weight(1f).height(52.dp), outline = t.dangerLine, fg = t.danger, fontSize = 15.sp)
-                PillButton("Done", Icons.Check, { vm.saveAndClose() }, Modifier.weight(1.2f).height(52.dp), fill = t.fill, fg = t.onFill)
+                PillButton("Done", Icons.Check, { vm.saveAndClose() }, Modifier.weight(1.5f).height(52.dp), fill = t.fill, fg = t.onFill)
             }
         }
         // Pointer toward the alarm's dot.
@@ -667,7 +655,7 @@ private fun TypableTime(vm: AlarmViewModel, a: Alarm) {
     if (!editing) {
         Text(
             fmtTime(a.time, s.clock24), fontFamily = Outfit, fontSize = size, fontWeight = FontWeight.Medium,
-            color = t.ink, textAlign = TextAlign.Center,
+            color = t.ink, textAlign = TextAlign.Start,
             modifier = Modifier.widthIn(min = 84.dp).clip(RoundedCornerShape(8.dp))
                 .clickable(onClickLabel = "Type a time") { editing = true },
         )
@@ -685,7 +673,7 @@ private fun TypableTime(vm: AlarmViewModel, a: Alarm) {
         parseTypedTime(value.text, s.clock24, a.time)?.let { vm.setTime(it) }
         editing = false
     }
-    Row(Modifier.widthIn(min = 84.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+    Row(Modifier.widthIn(min = 84.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         val valid = parseTypedTime(value.text, s.clock24, a.time) != null
         BasicTextField(
             value, { v ->
@@ -697,7 +685,7 @@ private fun TypableTime(vm: AlarmViewModel, a: Alarm) {
             },
             singleLine = true,
             textStyle = TextStyle(fontFamily = Outfit, fontSize = size, fontWeight = FontWeight.Medium,
-                color = if (valid) t.accentText else t.muted, textAlign = TextAlign.Center),
+                color = if (valid) t.accentText else t.muted, textAlign = TextAlign.Start),
             cursorBrush = SolidColor(t.accentText),
             keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { commit() }),
@@ -713,14 +701,19 @@ private fun TimeAndName(vm: AlarmViewModel, a: Alarm) {
     val s = vm.settings
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
-            Modifier.clip(RoundedCornerShape(14.dp)).background(t.surface2).border(1.dp, t.line, RoundedCornerShape(14.dp)),
+            Modifier.height(64.dp).clip(RoundedCornerShape(16.dp)).background(t.surface2).border(1.dp, t.line, RoundedCornerShape(16.dp))
+                .padding(start = 19.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            RepeatStep(Icons.Minus, "1 minute earlier") { vm.step(-1) }
             TypableTime(vm, a)
-            RepeatStep(Icons.Plus, "1 minute later") { vm.step(1) }
+            Column {
+                RepeatStep(Icons.ChevronUp, "1 minute later", Alignment.BottomCenter) { vm.step(1) }
+                RepeatStep(Icons.ChevronDown, "1 minute earlier", Alignment.TopCenter) { vm.step(-1) }
+            }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+          Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+           Box(Modifier.weight(1f)) {
             if (vm.editingName) {
                 val focus = remember { FocusRequester() }
                 var text by remember { mutableStateOf(a.name) }
@@ -756,8 +749,32 @@ private fun TimeAndName(vm: AlarmViewModel, a: Alarm) {
                     }
                 }
             }
+           }
+            OnOffSwitch(a.enabled) { vm.toggleEnabled() }
+          }
             Text(subLine(vm, a), fontFamily = Outfit, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = t.soft, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+    }
+}
+
+/** The alarm's own on/off switch, with ON / OFF written inside the track. */
+@Composable
+private fun OnOffSwitch(on: Boolean, onToggle: () -> Unit) {
+    val t = T
+    val knob by animateDpAsState(if (on) 35.dp else 3.dp, tween(200), label = "onOffKnob")
+    Box(
+        Modifier.size(64.dp, 32.dp).clip(CircleShape)
+            .background(if (on) t.fill else SolidColor(t.switchOff))
+            .clickable(role = Role.Switch, onClick = onToggle)
+            .semantics { contentDescription = "Alarm on"; stateDescription = if (on) "On" else "Off" },
+    ) {
+        Box(Modifier.offset(x = if (on) 0.dp else 29.dp).size(35.dp, 32.dp), contentAlignment = Alignment.Center) {
+            Text(
+                if (on) "ON" else "OFF", fontFamily = Outfit, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.22.sp,
+                color = if (on) t.onFill else t.ink,
+            )
+        }
+        Box(Modifier.offset(x = knob, y = 3.dp).size(26.dp).shadow(2.dp, CircleShape).background(Color.White, CircleShape))
     }
 }
 
@@ -775,12 +792,12 @@ private fun subLine(vm: AlarmViewModel, a: Alarm): String {
 
 /** A ± button that repeats while held, speeding up. */
 @Composable
-private fun RepeatStep(icon: IconDef, desc: String, onStep: () -> Unit) {
+private fun RepeatStep(icon: IconDef, desc: String, align: Alignment = Alignment.Center, onStep: () -> Unit) {
     val t = T
     val haptic = LocalHapticFeedback.current
     val step by rememberUpdatedState(onStep)
     Box(
-        Modifier.size(40.dp, 48.dp)
+        Modifier.size(40.dp, 32.dp).padding(vertical = 2.dp)
             .semantics { contentDescription = desc; onClick { step(); true } }
             .pointerInput(Unit) {
                 coroutineScopeGesture { pressed ->
@@ -794,7 +811,7 @@ private fun RepeatStep(icon: IconDef, desc: String, onStep: () -> Unit) {
                     }
                 }
             },
-        contentAlignment = Alignment.Center,
+        contentAlignment = align,
     ) { Icon(icon, t.ink, Modifier.size(18.dp)) }
 }
 

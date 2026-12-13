@@ -268,40 +268,50 @@ Tap the ‘Skip’ button to enable or disable any holiday.</p>
             <span aria-hidden="true" style="position: absolute; width: 16px; height: 16px; box-sizing: border-box; transform: rotate(45deg); left: {{ arrowLeft }}px; top: {{ arrowTop }}px; background: {{ arrowBg }}; border-top: {{ aBT }}; border-left: {{ aBL }}; border-right: {{ aBR }}; border-bottom: {{ aBB }}"></span>
 
       <div style="display: flex; align-items: center; gap: 10px">
-        <div style="flex: none; display: flex; align-items: center; border-radius: 14px; background: {{ t.surface2 }}; box-shadow: 0 0 0 1px {{ t.line }}">
-          <button onClick="{{ earlier }}" aria-label="1 minute earlier" style="font-family: inherit; width: 40px; height: 48px; border: none; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; color: {{ t.ink }}">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg>
-          </button>
+        <div style="flex: none; display: flex; align-items: center; height: 64px; box-sizing: border-box; padding: 0 0 0 19px; border-radius: 16px; background: {{ t.surface2 }}; box-shadow: 0 0 0 1px {{ t.line }}">
           <sc-if value="{{ showTimeText }}" hint-placeholder-val="{{ true }}">
-            <button onClick="{{ startTime }}" aria-label="{{ timeAria }}" style="font-family: inherit; min-width: 84px; height: 48px; padding: 0; border: none; border-radius: 8px; background: transparent; cursor: text; display: flex; align-items: center; justify-content: center">
-              <span aria-live="polite" ref="{{ timeRef }}" style="display: inline-block; font-family: Outfit, sans-serif; font-size: 30px; font-weight: 500; text-align: center; color: {{ t.ink }}">{{ selTimePlain }}</span>
+            <button onClick="{{ startTime }}" aria-label="{{ timeAria }}" style="font-family: inherit; min-width: 84px; height: 64px; padding: 0; border: none; border-radius: 8px; background: transparent; cursor: text; display: flex; align-items: center; justify-content: flex-start">
+              <span aria-live="polite" ref="{{ timeRef }}" style="display: inline-block; font-family: Outfit, sans-serif; font-size: 30px; font-weight: 500; text-align: left; color: {{ t.ink }}">{{ selTimePlain }}</span>
             </button>
           </sc-if>
           <sc-if value="{{ editingTime }}" hint-placeholder-val="{{ false }}">
-            <span style="display: flex; align-items: center; justify-content: center; gap: 2px; min-width: 84px">
-              <input type="text" inputMode="numeric" autoFocus="{{ true }}" aria-label="Alarm time" value="{{ timeDraft }}" onChange="{{ onTimeInput }}" onFocus="{{ selectAll }}" onBlur="{{ endTime }}" onKeyDown="{{ timeKey }}" style="font-family: Outfit, sans-serif; width: {{ timeW }}px; height: 40px; padding: 0; border: none; outline: none; background: transparent; font-size: 30px; font-weight: 500; text-align: center; color: {{ timeColor }}; caret-color: {{ t.accentText }}">
+            <span style="display: flex; align-items: center; justify-content: flex-start; gap: 2px; min-width: 84px">
+              <input type="text" inputMode="numeric" autoFocus="{{ true }}" aria-label="Alarm time" value="{{ timeDraft }}" onChange="{{ onTimeInput }}" onFocus="{{ selectAll }}" onBlur="{{ endTime }}" onKeyDown="{{ timeKey }}" style="font-family: Outfit, sans-serif; width: {{ timeW }}px; height: 40px; padding: 0; border: none; outline: none; background: transparent; font-size: 30px; font-weight: 500; text-align: left; color: {{ timeColor }}; caret-color: {{ t.accentText }}">
               <sc-if value="{{ showPeriod }}" hint-placeholder-val="{{ false }}">
                 <span style="font-size: 13px; font-weight: 600; color: {{ t.muted }}">{{ periodText }}</span>
               </sc-if>
             </span>
           </sc-if>
-          <button onClick="{{ later }}" aria-label="1 minute later" style="font-family: inherit; width: 40px; height: 48px; border: none; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; color: {{ t.ink }}">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"></path></svg>
-          </button>
+          <span style="display: flex; flex-direction: column">
+            <button onClick="{{ later }}" aria-label="1 minute later" style="font-family: inherit; width: 40px; height: 32px; border: none; background: transparent; cursor: pointer; display: flex; align-items: flex-end; justify-content: center; padding: 0 0 2px; color: {{ t.ink }}">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"></path></svg>
+            </button>
+            <button onClick="{{ earlier }}" aria-label="1 minute earlier" style="font-family: inherit; width: 40px; height: 32px; border: none; background: transparent; cursor: pointer; display: flex; align-items: flex-start; justify-content: center; padding: 2px 0 0; color: {{ t.ink }}">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+            </button>
+          </span>
         </div>
         <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px">
-          <sc-if value="{{ editingName }}" hint-placeholder-val="{{ false }}">
-            <label for="alarm-name" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap">Alarm name</label>
-            <input id="alarm-name" type="text" autoFocus="{{ true }}" value="{{ selName }}" onChange="{{ onName }}" onBlur="{{ endName }}" onKeyDown="{{ nameKey }}" placeholder="{{ autoName }}" style="font-family: inherit; width: 100%; box-sizing: border-box; height: 28px; padding: 0 8px; margin-left: -8px; border-radius: 8px; font-size: 15px; font-weight: 600; background: {{ t.surface2 }}; color: {{ t.accentText }}; border: 1.5px solid {{ t.line }}">
-          </sc-if>
-          <sc-if value="{{ showNameText }}" hint-placeholder-val="{{ true }}">
-            <div style="display: flex; align-items: flex-start; gap: 2px; min-width: 0">
-              <span style="font-size: 15px; line-height: 1.25; font-weight: 600; overflow-wrap: anywhere; color: {{ t.accentText }}">{{ displayName }}</span>
-              <button onClick="{{ startName }}" aria-label="Rename alarm" style="font-family: inherit; flex: none; width: 36px; height: 36px; margin: -8px 0 -9px; border: none; border-radius: 10px; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; color: {{ t.muted }}">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"></path></svg>
-              </button>
+          <div style="display: flex; align-items: flex-start; gap: 8px">
+            <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column">
+              <sc-if value="{{ editingName }}" hint-placeholder-val="{{ false }}">
+                <label for="alarm-name" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap">Alarm name</label>
+                <input id="alarm-name" type="text" autoFocus="{{ true }}" value="{{ selName }}" onChange="{{ onName }}" onBlur="{{ endName }}" onKeyDown="{{ nameKey }}" placeholder="{{ autoName }}" style="font-family: inherit; width: 100%; box-sizing: border-box; height: 28px; padding: 0 8px; margin-left: -8px; border-radius: 8px; font-size: 15px; font-weight: 600; background: {{ t.surface2 }}; color: {{ t.accentText }}; border: 1.5px solid {{ t.line }}">
+              </sc-if>
+              <sc-if value="{{ showNameText }}" hint-placeholder-val="{{ true }}">
+                <div style="display: flex; align-items: flex-start; gap: 2px; min-width: 0">
+                  <span style="font-size: 15px; line-height: 1.25; font-weight: 600; overflow-wrap: anywhere; color: {{ t.accentText }}">{{ displayName }}</span>
+                  <button onClick="{{ startName }}" aria-label="Rename alarm" style="font-family: inherit; flex: none; width: 36px; height: 36px; margin: -8px 0 -9px; border: none; border-radius: 10px; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; color: {{ t.muted }}">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"></path></svg>
+                  </button>
+                </div>
+              </sc-if>
             </div>
-          </sc-if>
+            <button role="switch" aria-checked="{{ alarmSw.checked }}" aria-label="Alarm on" onClick="{{ toggleOff }}" style="font-family: inherit; flex: none; position: relative; width: 64px; height: 32px; border: none; border-radius: 16px; cursor: pointer; padding: 0; background: {{ alarmSw.track }}">
+              <span aria-hidden="true" style="position: absolute; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; left: {{ alarmSw.textL }}px; width: 35px; color: {{ alarmSw.textC }}">{{ alarmSw.text }}</span>
+              <span style="position: absolute; top: 3px; width: 26px; height: 26px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,0.25); transition: {{ knobTrans }}; left: {{ alarmSw.knob }}px"></span>
+            </button>
+          </div>
           <span style="font-size: 13px; line-height: 1.3; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: {{ t.soft }}">{{ selSub }}</span>
         </div>
       </div>
@@ -325,15 +335,7 @@ Tap the ‘Skip’ button to enable or disable any holiday.</p>
           </div>
       </div>
 
-      <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px; margin-top: 8px">
-        <button onClick="{{ toggleOff }}" aria-pressed="{{ offPressed }}" style="font-family: inherit; height: 52px; padding: 0; border-radius: 26px; border: none; background: transparent; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; color: {{ t.ink }}">
-          <span aria-hidden="true" style="flex: none; width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: {{ offDot }}">
-            <sc-if value="{{ offTick }}" hint-placeholder-val="{{ true }}">
-              <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="{{ t.ground }}" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
-            </sc-if>
-          </span>
-          {{ offLabel }}
-        </button>
+      <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 8px; margin-top: 8px">
         <button onClick="{{ onDelete }}" style="font-family: inherit; height: 52px; border-radius: 26px; background: transparent; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; color: {{ t.danger }}; border: 1.5px solid {{ t.dangerLine }}">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"></path><path d="M10 11v6M14 11v6"></path><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"></path><path d="M9 7V4h6v3"></path></svg>
           Delete
@@ -1637,8 +1639,11 @@ class Component extends DCLogic {
       const editingTime = s.editTime != null;
       const typed = editingTime ? this.parseTyped(s.editTime, sel.time) : null;
       Object.assign(out, {
-        // Disable / Enable: the icon is this alarm's dot as the grid draws it, with its tick.
+        // On / off switch in the callout's top-right corner; the label sits inside the track.
         toggleOff: () => this.update(sel.id, { off: !sel.off }),
+        alarmSw: Object.assign(this.sw(!sel.off), sel.off
+          ? { knob: 3, text: 'OFF', textL: 29, textC: t.ink }
+          : { knob: 35, text: 'ON', textL: 0, textC: t.onFill }),
         offPressed: sel.off ? 'true' : 'false',
         offLabel: sel.off ? 'Enable' : 'Disable',
         offDot: sel.off || setOff ? t.offSel : t.accentText,
@@ -1742,7 +1747,7 @@ class Component extends DCLogic {
     } else {
       Object.assign(out, {
         selTimePlain: '', selTitle: '', selSub: '', isRecurring: false, actionCols: '1fr', skipLabel: '',
-        offLabel: 'Disable', offDot: 'transparent', offTick: false, offPressed: 'false', showTimeText: true, editingTime: false, timeDraft: '', timeW: 84, timeColor: 'transparent', showPeriod: false, periodText: '', timeAria: '',
+        alarmSw: { checked: 'true', track: t.fill, knob: 35, text: 'ON', textL: 0, textC: t.onFill }, offLabel: 'Disable', offDot: 'transparent', offTick: false, offPressed: 'false', showTimeText: true, editingTime: false, timeDraft: '', timeW: 84, timeColor: 'transparent', showPeriod: false, periodText: '', timeAria: '',
         chips: [], skipHolChecked: false, cbBg: 'transparent', cbLine: 'transparent', skipNextChecked: false, skipNextText: '', cb2Bg: 'transparent', cb2Line: 'transparent', daysHint: false, daysHintText: '', selName: '', autoName: '', displayName: '',
         editingName: false, showNameText: true
       });

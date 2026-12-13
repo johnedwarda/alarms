@@ -62,6 +62,7 @@ object Icons {
     val CalendarCheck = IconDef(listOf("M6.5 5h11a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-11a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3z", "M3.5 10h17", "M8 3v4M16 3v4", "M9.5 15.2l1.8 1.8 3.4-3.6"))
     val SkipNext = IconDef(listOf("M5 5l9 7-9 7V5z", "M19 5v14"))
     val ChevronDown = IconDef(listOf("M6 9l6 6 6-6"), 2.4f)
+    val ChevronUp = IconDef(listOf("M6 15l6-6 6 6"), 2.4f)
     val ChevronRight = IconDef(listOf("M9 6l6 6-6 6"), 2.2f)
     val ChevronLeft = IconDef(listOf("M15 6l-6 6 6 6"), 2.2f)
     val Help = IconDef(listOf("M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0", "M9.6 9.3a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2.2-2.4 3.7", "M12 17.2v.01"))
